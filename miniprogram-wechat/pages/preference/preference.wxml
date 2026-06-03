@@ -1,0 +1,98 @@
+<view class="container">
+  <text class="page-desc">设置后，AI Agent 选餐时会按你的偏好过滤（红线 1：永远只加购，最后付款由你完成）</text>
+
+  <!-- 预算 -->
+  <view class="card">
+    <text class="card-title">单餐预算</text>
+    <view class="field">
+      <text class="field-label">最高金额（元）</text>
+      <input
+        class="input"
+        type="digit"
+        value="{{budgetMax}}"
+        placeholder="如 30，留空表示不限制"
+        bindinput="onBudgetInput"
+      />
+    </view>
+  </view>
+
+  <!-- 口味 -->
+  <view class="card">
+    <text class="card-title">口味标签</text>
+    <view class="chip-row">
+      <view
+        wx:for="{{tasteOptions}}"
+        wx:key="*this"
+        class="chip {{tasteTags.indexOf(item) >= 0 ? 'chip-active' : ''}}"
+        data-value="{{item}}"
+        bindtap="onTasteToggle"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <!-- 忌口 -->
+  <view class="card">
+    <text class="card-title">忌口</text>
+    <view class="field">
+      <text class="field-label">常见忌口</text>
+      <view class="chip-row">
+        <view
+          wx:for="{{avoidOptions}}"
+          wx:key="*this"
+          class="chip {{avoidTags.indexOf(item) >= 0 ? 'chip-active' : ''}}"
+          data-value="{{item}}"
+          bindtap="onAvoidToggle"
+        >{{item}}</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="field-label">自定义忌口</text>
+      <view class="tag-input-row">
+        <input class="tag-input" value="{{avoidDraft}}" placeholder="如 折耳根" bindinput="onAvoidDraftInput" />
+        <button class="tag-add" size="mini" bindtap="onAvoidAdd">添加</button>
+      </view>
+      <view wx:if="{{avoidTags.length > 0}}" class="tag-list">
+        <view
+          wx:for="{{avoidTags}}"
+          wx:key="*this"
+          class="tag-list-item"
+        >{{item}}<text class="tag-list-remove" data-value="{{item}}" data-source="avoid" bindtap="onRemoveCustom">×</text></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 不吃的店 -->
+  <view class="card">
+    <text class="card-title">不吃的店</text>
+    <view class="field">
+      <text class="field-label">按商家名排除（Agent 会从候选里去掉）</text>
+      <view class="tag-input-row">
+        <input class="tag-input" value="{{merchantDraft}}" placeholder="如 麦当劳" bindinput="onMerchantDraftInput" />
+        <button class="tag-add" size="mini" bindtap="onMerchantAdd">添加</button>
+      </view>
+      <view wx:if="{{avoidMerchants.length > 0}}" class="tag-list">
+        <view
+          wx:for="{{avoidMerchants}}"
+          wx:key="*this"
+          class="tag-list-item"
+        >{{item}}<text class="tag-list-remove" data-value="{{item}}" data-source="merchant" bindtap="onRemoveCustom">×</text></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 配送地址 -->
+  <view class="card">
+    <text class="card-title">配送地址</text>
+    <view class="field">
+      <text class="field-label">送达地址</text>
+      <input
+        class="input"
+        value="{{deliveryAddr}}"
+        placeholder="如 北京市朝阳区望京 SOHO T2"
+        bindinput="onAddressInput"
+      />
+    </view>
+  </view>
+
+  <button class="btn-save" loading="{{saving}}" disabled="{{saving}}" bindtap="onSave">保存</button>
+</view>

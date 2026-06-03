@@ -1,0 +1,239 @@
+# ============================================================
+#  Meal-Agent .gitignore
+#  Java (Spring Boot 后端) + Vue/TypeScript (前端) + Docker
+#  如保留 Python (AI/Agent) 模块,见下方 Python 段
+# ============================================================
+
+# ---------- 通用 ----------
+# 环境变量与本地密钥 — 永远不要提交
+.env
+.env.*
+!.env.example
+
+# 本地覆盖配置
+*.local
+*.override
+
+# 日志与临时文件
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.pid
+*.seed
+*.pid.lock
+
+# 运行时生成的缓存与临时目录
+tmp/
+temp/
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+
+# 备份文件
+*.bak
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# 测试覆盖率报告
+coverage/
+.nyc_output/
+*.lcov
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+junit.xml
+pytest-cache/
+
+# 翻译 / 类型存根
+*.tsbuildinfo
+
+# ---------- Java ----------
+# JVM 编译与崩溃产物
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+# 仅放行 wrapper jar,其余 .mvn/ 目录不跟踪
+!.mvn/wrapper/maven-wrapper.jar
+
+# Gradle
+.gradle/
+**/build/
+# 仅放行 wrapper jar,其余 gradle/wrapper 目录不跟踪
+!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# Spring Boot 本地 profile — 只忽略带后缀的,保留 application.yml
+application-local.yml
+application-local.yaml
+application-local.properties
+application-dev.yml
+application-dev.yaml
+application-dev.properties
+application-test.yml
+application-test.yaml
+application-test.properties
+
+# Lombok / Annotation Processing 临时目录
+.apt_generated/
+.apt_generated_test/
+
+# ---------- Python ----------
+# 字节码与缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 虚拟环境
+venv/
+.venv/
+env/
+.envrc  # direnv,通常不应入库
+.python-version
+
+# 打包产物
+*.egg-info/
+*.egg
+build/
+dist/
+wheels/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# 工具配置
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.dmypy.json
+dmypy.json
+Pylintrc.*  # 保留 .pylintrc(无点号)
+
+# Jupyter
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# 常见数据 / 模型 / 向量库
+*.db
+*.sqlite
+*.sqlite3
+data/
+datasets/
+models/
+checkpoints/
+vectorstore/
+chroma/
+faiss/
+.qdrant/
+pgdata/
+
+# 密钥与凭证
+*.pem
+*.key
+*.crt
+secrets/
+credentials/
+
+# ---------- Node.js / TypeScript / Vue ----------
+# 依赖与构建产物
+node_modules/
+.pnp
+.pnp.js
+.yarn/
+.pnpm-store/
+
+# 框架产物
+.next/
+.nuxt/
+out/
+.svelte-kit/
+dist/
+dist-ssr/
+build/
+.cache/
+.turbo/
+.vercel/
+.netlify/
+
+# 包管理器
+.pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+.tslintcache
+
+# Vue / Vite 特有
+.vite/                       # Vite 缓存(Vite 6+ 可能在项目根)
+*.vue.vapor.ts               # Vue Vapor 实验性编译产物
+stats.html                   # rollup-plugin-visualizer 报告
+# 注意:auto-imports.d.ts / components.d.ts 通常应入仓,这里不忽略
+
+# 测试与覆盖率
+junit/
+test-results/
+
+# ---------- Docker / 容器卷 ----------
+# 容器挂载的本地数据卷与临时数据
+docker-data/
+docker-volumes/
+postgres-data/
+redis-data/
+mongo-data/
+
+# docker compose 常用的本地 override
+docker-compose.override.yml
+docker-compose.local.yml
+.docker-volumes/
+
+# ---------- IDE / 编辑器 ----------
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/workspace.code-workspace
+
+# JetBrains (PyCharm, WebStorm, IntelliJ)
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Cursor / Windsurf
+.cursor/
+.windsurf/
+.aider*
+
+# Vim / Emacs
+*~
+.vim/
+*.elc
+
+# Claude Code 本地配置
+.claude/settings.local.json
+.claude/worktrees/

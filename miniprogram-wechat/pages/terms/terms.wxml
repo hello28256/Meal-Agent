@@ -1,0 +1,59 @@
+<view class="container">
+  <view class="meta">
+    <text class="meta-row">版本: v{{version}}</text>
+    <text class="meta-row">更新日期: {{updatedAt}}</text>
+  </view>
+
+  <view class="section">
+    <view class="section-title">1. 服务说明</view>
+    <view class="section-body">
+      <text class="body">Meal-Agent 是一款基于 AI Agent 的"自动点餐 + 定时下单"工具。你授权后, Agent 会在你预约的时间段在模拟器/真机环境下完成"打开美团 → 搜索 → 加购"流程, 但支付环节始终由你本人在微信小程序内完成人脸/密码验证, Agent 不接触你的支付密码。</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">2. 红线声明 (重要)</view>
+    <view class="section-body">
+      <text class="body">· Agent 永远不代付, 不会保存你的支付密码\n· VLM 视觉模型单订单成本上限 ¥0.1, 超出会自动中止并通知\n· 你的美团账号 Cookie 使用 AES-GCM 加密存储\n· 你的定时任务、订单数据完全隔离, 不会与其他用户混用</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">3. 套餐与续费</view>
+    <view class="section-body">
+      <text class="body">· FREE: 7 天免费试用, 每天 1 单上限\n· PRO (¥19/月): 每天 5 单, 智能拟人化增强\n· TEAM (¥99/月): 无限单, 团队管理, 优先风控资源\n· 支付方式: 微信支付 (本应用不接触支付密码) / 卡密兑换\n· 续费: 到期前 3 天推送提醒, 未续费自动降级为 FREE</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">4. 退款规则</view>
+    <view class="section-body">
+      <text class="body">· 7 天无理由退款: 订阅起 7 天内未产生有效订单可全额退\n· 7 天后按剩余天数比例退 (扣除已使用月份的费用)\n· 退款原路返回微信钱包, 1-3 个工作日到账\n· 卡密兑换不支持退款, 但可联系客服协商</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">5. 用户行为规范</view>
+    <view class="section-body">
+      <text class="body">· 不得将账号用于违法/违规用途\n· 不得滥用系统资源 (例如 1 秒内触发 100 次点餐)\n· 不得逆向工程 Agent 端点绕过套餐限制\n· 违反规范将被暂停账号, 严重者封禁</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">6. 免责说明</view>
+    <view class="section-body">
+      <text class="body">· 美团平台风控升级可能导致 Agent 加购成功率下降, 我们会持续优化拟人化策略\n· 商家下架/库存不足时, Agent 会重新抽取商家\n· 不可抗力 (网络/地震) 导致服务中断, 不承担违约责任</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">7. 协议变更</view>
+    <view class="section-body">
+      <text class="body">本协议可能随产品迭代更新, 重大变更会通过微信订阅消息通知。继续使用即视为接受新协议。</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <button class="btn-link" bindtap="goPrivacy">查看《隐私政策》 →</button>
+  </view>
+</view>

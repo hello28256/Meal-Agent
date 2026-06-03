@@ -1,0 +1,26 @@
+syntax = "proto3";
+package meal;
+
+// Java 业务服务 -> Python Agent 任务下发消息（按 ADR 0003 §"消息体"）
+message MealTask {
+  string task_id = 1;
+  string user_id = 2;
+  TaskType type = 3;          // ORDER / CANCEL / RESUME
+  int64 scheduled_at = 4;     // 毫秒时间戳
+  UserPreference preference = 5;
+  string callback_url = 6;    // 失败时通知用户
+}
+
+message UserPreference {
+  repeated string exclude_merchants = 1;  // 不吃的店
+  string budget_max = 2;
+  repeated string taste_tags = 3;          // 辣/清淡
+  string delivery_address = 4;
+}
+
+enum TaskType {
+  TASK_TYPE_UNSPECIFIED = 0;
+  ORDER = 1;
+  CANCEL = 2;
+  RESUME = 3;
+}

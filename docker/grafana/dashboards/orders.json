@@ -1,0 +1,61 @@
+{
+  "title": "Meal-Agent / Orders",
+  "uid": "meal-orders",
+  "schemaVersion": 38,
+  "timezone": "Asia/Shanghai",
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "tags": ["meal-agent", "orders"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "订单成功率（5min 滚动）",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum(rate(meal_agent_orders_total{status=\"success\"}[5m])) / sum(rate(meal_agent_orders_total[5m]))",
+          "legendFormat": "success rate"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "yellow", "value": 0.8 }, { "color": "green", "value": 0.95 } ] } } }
+    },
+    {
+      "id": 2,
+      "title": "订单终态分布（status）",
+      "type": "piechart",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (status) (increase(meal_agent_orders_total[1h]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "支付回调 P95 延迟（秒）",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 4, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(meal_agent_pay_callback_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 4,
+      "title": "已支付订单（按天）",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "increase(meal_agent_orders_paid_total[1d])",
+          "legendFormat": "paid/day"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<view class="container">
+  <text class="page-desc">设置后，到点会自动帮你在美团 App 选套餐 + 加购物车，截图推给你确认付款。</text>
+
+  <view class="list">
+    <view wx:if="{{jobs.length === 0 && !loading}}" class="list-empty">还没有定时任务，下方添加一个</view>
+    <view
+      wx:for="{{jobs}}"
+      wx:key="id"
+      class="item {{item.enabled ? '' : 'item-disabled'}}"
+    >
+      <view class="item-info">
+        <text class="item-label">{{item.label}}</text>
+        <text wx:if="{{item.nextFireTime}}" class="item-next">下次触发：{{item.nextFireTime}}</text>
+        <text wx:else class="item-next">已暂停</text>
+      </view>
+      <view class="item-actions">
+        <switch checked="{{item.enabled}}" data-id="{{item.id}}" data-enabled="{{item.enabled}}" bindchange="onToggle" color="#001529" />
+        <button class="item-delete" size="mini" data-id="{{item.id}}" bindtap="onDelete">删除</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="add-card">
+    <text class="add-title">添加定时</text>
+
+    <view class="field">
+      <text class="field-label">星期</text>
+      <picker mode="selector" range="{{weekdayLabels}}" value="{{weekdayIndex}}" bindchange="onWeekdayChange">
+        <view class="picker">{{weekdayLabels[weekdayIndex]}}</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="field-label">时间</text>
+      <picker mode="time" value="{{timeValue}}" bindchange="onTimeChange">
+        <view class="picker">{{timeValue}}</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="field-label">餐段</text>
+      <view class="meal-row">
+        <view
+          wx:for="{{mealTypes}}"
+          wx:key="value"
+          class="meal-chip {{mealType === item.value ? 'meal-chip-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="onMealTypeChange"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <button class="btn-add" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onAdd">添加</button>
+  </view>
+</view>

@@ -1,0 +1,158 @@
+# ============================================================
+#  Meal-Agent 开发环境编排
+#  包含：MySQL + Redis + RabbitMQ + MinIO + Java + Python + Vue
+#
+#  启动：docker compose -f docker/docker-compose.dev.yml --env-file .env up -d
+# ============================================================
+
+name: meal-agent-dev
+
+services:
+  # ----------- 基础设施 -----------
+  mysql:
+    image: mysql:8.0
+    container_name: meal-agent-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev}
+      MYSQL_DATABASE: ${DB_NAME:-meal_agent}
+      MYSQL_USER: ${DB_USER:-meal_agent}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-meal_agent_dev}
+      TZ: Asia/Shanghai
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: meal-agent-redis
+    restart: unless-stopped
+    command: >
+      sh -c "redis-server
+      ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}
+      --appendonly yes"
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: meal-agent-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-meal_agent}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-meal_agent_dev}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: meal-agent-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-meal_agent}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-meal_agent_dev}
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ----------- 应用服务 -----------
+  backend-java:
+    build:
+      context: ../backend-java
+      dockerfile: ../docker/Dockerfile.backend-java
+    container_name: meal-agent-backend-java
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-meal_agent}
+      DB_USER: ${DB_USER:-meal_agent}
+      DB_PASSWORD: ${DB_PASSWORD:-meal_agent_dev}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-meal_agent}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-meal_agent_dev}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m}
+    ports:
+      - "${JAVA_PORT:-8080}:8080"
+
+  agent-python:
+    build:
+      context: ../agent-python
+      dockerfile: ../docker/Dockerfile.agent-python
+    container_name: meal-agent-agent-python
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: 8000
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-meal_agent}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-meal_agent_dev}
+      BACKEND_JAVA_BASE_URL: http://backend-java:8080
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VLM_PROVIDER: anthropic
+      VLM_MODEL: claude-sonnet-4-6
+      TZ: Asia/Shanghai
+    ports:
+      - "${AGENT_PORT:-8000}:8000"
+
+  # Vue 开发服务用 npm/pnpm 跑,不进容器(开发期挂载卷更顺手)
+  # 生产期再用 docker/Dockerfile.admin-vue 单独构建
+  # admin-vue:
+  #   build:
+  #     context: ../admin-vue
+  #     dockerfile: ../docker/Dockerfile.admin-vue
+  #   ports:
+  #     - "${VITE_PORT:-5173}:80"
+  #   depends_on:
+  #     - backend-java
+
+volumes:
+  mysql_data:
+  redis_data:
+  rabbitmq_data:
+  minio_data:

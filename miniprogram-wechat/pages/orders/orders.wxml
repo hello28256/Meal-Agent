@@ -1,0 +1,37 @@
+<view class="container">
+  <view class="tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="value"
+      class="tab {{activeTab === item.value ? 'tab-active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="onTabChange"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="list">
+    <view wx:if="{{orders.length === 0 && !loading}}" class="list-empty">暂无订单</view>
+    <view
+      wx:for="{{orders}}"
+      wx:key="id"
+      class="order-item"
+      data-id="{{item.id}}"
+      bindtap="onOrderTap"
+    >
+      <view class="order-header">
+        <text class="order-merchant">{{item.merchantName}}</text>
+        <text class="order-status status-{{item.status}}">{{statusLabel[item.status]}}</text>
+      </view>
+      <view class="order-summary">
+        <block wx:for="{{item.items}}" wx:for-item="goods" wx:key="name">
+          {{goods.name}} × {{goods.quantity}}
+        </block>
+      </view>
+      <view class="order-amount">
+        <text class="amount-label">合计</text>
+        <text class="amount-value">¥{{item.totalAmount}}</text>
+      </view>
+      <text class="order-time">{{item.createdAt}}</text>
+    </view>
+  </view>
+</view>

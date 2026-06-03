@@ -1,0 +1,32 @@
+# ============================================================
+#  backend-java Dockerfile
+#  多阶段构建：Maven 编译 → Temurin JRE 跑
+# ============================================================
+FROM maven:3.9-eclipse-temurin-17 AS builder
+WORKDIR /build
+
+# 先复制 pom.xml 利用 Docker 缓存
+COPY pom.xml ./
+COPY ../proto /proto
+RUN mvn -B dependency:go-offline
+
+# 复制源码并编译
+COPY src ./src
+RUN mvn -B clean package -DskipTests
+
+# ----- 运行期 -----
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+
+# 镜像内时区设到上海
+RUN apk add --no-cache tzdata && \
+    cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && \
+    echo "Asia/Shanghai" > /etc/timezone
+
+COPY --from=builder /build/target/*.jar app.jar
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD wget -qO- http://localhost:8080/api/v1/health || exit 1
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

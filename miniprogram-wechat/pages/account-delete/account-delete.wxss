@@ -1,0 +1,169 @@
+.container {
+  padding: 32rpx 32rpx 64rpx;
+  min-height: 100vh;
+}
+
+.warning {
+  background: #fff7e6;
+  border-left: 6rpx solid #ff7d00;
+  border-radius: 12rpx;
+  padding: 24rpx 28rpx;
+  margin-bottom: 24rpx;
+}
+.warning-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #ff7d00;
+  margin-bottom: 8rpx;
+}
+.warning-body {
+  font-size: 26rpx;
+  color: #ad6800;
+  line-height: 1.6;
+}
+
+.deletion-list {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 16rpx 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.deletion-item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f0f2f5;
+}
+.deletion-item:last-child {
+  border-bottom: none;
+}
+.deletion-icon {
+  font-size: 40rpx;
+  width: 64rpx;
+  text-align: center;
+}
+.deletion-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.deletion-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2c3e50;
+}
+.deletion-desc {
+  font-size: 24rpx;
+  color: #86909c;
+  margin-top: 4rpx;
+}
+
+.legal {
+  background: #e8f3ff;
+  border-left: 6rpx solid #1677ff;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 32rpx;
+}
+.legal-title {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1677ff;
+  margin-bottom: 8rpx;
+}
+.legal-body {
+  font-size: 24rpx;
+  color: #4a5564;
+  line-height: 1.6;
+}
+
+.confirm-section {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx 28rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.checkbox {
+  width: 40rpx;
+  height: 40rpx;
+  border: 2rpx solid #c9cdd4;
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0;
+  color: transparent;
+}
+.checkbox-checked {
+  background: #f53f3f;
+  border-color: #f53f3f;
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.confirm-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: #2c3e50;
+  line-height: 1.5;
+}
+
+.reason-section {
+  margin-top: 16rpx;
+  margin-bottom: 16rpx;
+}
+.reason-label {
+  display: block;
+  font-size: 24rpx;
+  color: #86909c;
+  margin-bottom: 12rpx;
+}
+.reason-input {
+  width: 100%;
+  min-height: 120rpx;
+  background: #f7f8fa;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 26rpx;
+  color: #2c3e50;
+  box-sizing: border-box;
+}
+
+.btn-delete {
+  background: #f53f3f;
+  color: #fff;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin-top: 16rpx;
+}
+.btn-delete[disabled] {
+  background: #c9cdd4;
+  color: #fff;
+}
+
+.btn-cancel {
+  background: #f0f2f5;
+  color: #4a5564;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  margin-top: 12rpx;
+}

@@ -1,0 +1,20 @@
+<view class="container">
+  <view class="brand">
+    <text class="logo">🍱</text>
+    <text class="brand-name">Meal-Agent</text>
+    <text class="brand-desc">让 AI 帮你随机点外卖</text>
+  </view>
+
+  <view class="tip-card">
+    <text class="tip-title">登录后可解锁：</text>
+    <text class="tip-item">· 设置定时（周二 12:00 自动点午餐）</text>
+    <text class="tip-item">· 管理口味偏好（预算/忌口/不吃的店）</text>
+    <text class="tip-item">· 查看订单 + 一键唤起支付</text>
+    <text class="tip-item">· 授权美团账号（扫码即可）</text>
+  </view>
+
+  <button class="btn-login" loading="{{loading}}" disabled="{{loading}}" bindtap="onLogin">
+    微信一键登录
+  </button>
+  <text wx:if="{{errorMsg}}" class="error">{{errorMsg}}</text>
+</view>

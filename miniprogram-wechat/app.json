@@ -1,0 +1,25 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/about/about",
+    "pages/login/login",
+    "pages/schedule/schedule",
+    "pages/preference/preference",
+    "pages/orders/orders",
+    "pages/orders/detail/detail",
+    "pages/meituan/auth",
+    "pages/billing/billing",
+    "pages/privacy/privacy",
+    "pages/terms/terms",
+    "pages/account-delete/account-delete"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#001529",
+    "navigationBarTitleText": "Meal-Agent",
+    "navigationBarTextStyle": "white"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,174 @@
+.container {
+  padding: 0 0 200rpx;
+  min-height: 100vh;
+  background: #f7f8fa;
+}
+
+.status-bar {
+  background: #001529;
+  color: #fff;
+  padding: 40rpx 32rpx;
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+.status-icon {
+  font-size: 64rpx;
+}
+.status-text {
+  flex: 1;
+}
+.status-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.status-desc {
+  display: block;
+  font-size: 24rpx;
+  opacity: 0.7;
+  margin-top: 8rpx;
+}
+
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin: 24rpx 32rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+.card-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 16rpx;
+}
+
+.merchant {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c3e50;
+  display: block;
+  margin-bottom: 8rpx;
+}
+.merchant-id {
+  font-size: 22rpx;
+  color: #a0aec0;
+  display: block;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 28rpx;
+  color: #4a5564;
+  padding: 12rpx 0;
+}
+.item-name {
+  flex: 1;
+}
+.item-qty {
+  width: 80rpx;
+  text-align: center;
+  color: #86909c;
+}
+.item-price {
+  width: 120rpx;
+  text-align: right;
+}
+.divider {
+  height: 1rpx;
+  background: #f0f2f5;
+  margin: 16rpx 0;
+}
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.total-label {
+  font-size: 28rpx;
+  color: #4a5564;
+}
+.total-value {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #f53f3f;
+}
+
+.screenshot {
+  width: 100%;
+  height: 480rpx;
+  background: #f0f2f5;
+  border-radius: 12rpx;
+  display: block;
+}
+.screenshot-empty {
+  width: 100%;
+  height: 200rpx;
+  background: #f0f2f5;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a0aec0;
+  font-size: 26rpx;
+}
+.screenshot-tip {
+  display: block;
+  text-align: center;
+  font-size: 22rpx;
+  color: #86909c;
+  margin-top: 12rpx;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 24rpx;
+  color: #86909c;
+  padding: 8rpx 0;
+}
+
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+  padding: 24rpx 32rpx;
+  border-top: 1rpx solid #f0f2f5;
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+  z-index: 10;
+}
+.action-tip {
+  flex: 1;
+  font-size: 24rpx;
+  color: #86909c;
+}
+.btn-pay {
+  background: #f53f3f;
+  color: #fff;
+  border-radius: 48rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  padding: 0 48rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+}
+.btn-pay[disabled] {
+  background: #ffb1b1;
+  color: #fff;
+}
+.btn-confirm {
+  background: #001529;
+  color: #fff;
+  border-radius: 48rpx;
+  font-size: 28rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  padding: 0 32rpx;
+}

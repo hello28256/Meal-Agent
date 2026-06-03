@@ -1,0 +1,57 @@
+groups:
+  # 4 条告警规则（按 ADR 0006 §5）
+  - name: meal-agent-orders
+    interval: 30s
+    rules:
+      # 1. 订单成功率 < 80% 持续 5min
+      - alert: OrderSuccessRateLow
+        expr: |
+          (sum(rate(meal_agent_orders_total{status="success"}[5m]))
+           /
+           sum(rate(meal_agent_orders_total[5m]))) < 0.8
+        for: 5m
+        labels:
+          severity: critical
+          team: ops
+        annotations:
+          summary: "订单成功率 < 80% 持续 5 分钟"
+          description: "当前成功率 {{ $value | humanizePercentage }}, 阈值 80%"
+
+      # 2. VLM 单订单成本 > ¥0.15
+      - alert: VlmCostPerOrderTooHigh
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(meal_agent_vlm_cost_per_order_yuan_bucket[10m]))
+          ) > 0.15
+        for: 10m
+        labels:
+          severity: warning
+          team: ops
+        annotations:
+          summary: "VLM 单订单成本 P95 > ¥0.15"
+          description: "红线 2: 单订单 VLM 成本应 ≤ ¥0.1, 当前 ¥{{ $value }}"
+
+      # 3. 模拟器 DEAD > 5
+      - alert: EmulatorDeadTooMany
+        expr: meal_agent_emulator_slots{state="dead"} > 5
+        for: 2m
+        labels:
+          severity: critical
+          team: ops
+        annotations:
+          summary: "模拟器 DEAD 数量 > 5"
+          description: "当前 {{ $value }} 个模拟器 DEAD, 检查 K8s / redroid 节点"
+
+      # 4. 支付回调 5xx > 10%
+      - alert: PayCallbackErrorRateHigh
+        expr: |
+          (sum(rate(meal_agent_pay_callback_seconds_count{status="error"}[5m]))
+           /
+           sum(rate(meal_agent_pay_callback_seconds_count[5m]))) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          team: ops
+        annotations:
+          summary: "支付回调错误率 > 10%"
+          description: "微信支付回调 5min 错误率 {{ $value | humanizePercentage }}"

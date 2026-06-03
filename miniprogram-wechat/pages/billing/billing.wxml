@@ -1,0 +1,85 @@
+<view class="container">
+  <!-- 当前订阅状态 -->
+  <view class="card current">
+    <view class="current-header">
+      <text class="current-label">当前套餐</text>
+      <text class="current-plan">{{currentPlanLabel}}</text>
+    </view>
+    <view wx:if="{{sub}}" class="current-body">
+      <view class="row">
+        <text class="label">来源</text>
+        <text class="value">{{subSourceLabel}}</text>
+      </view>
+      <view wx:if="{{sub.expiresAt}}" class="row">
+        <text class="label">到期时间</text>
+        <text class="value">{{sub.expiresAt}}</text>
+      </view>
+      <view wx:if="{{sub.remainingDays !== null && sub.remainingDays !== undefined}}" class="row">
+        <text class="label">剩余天数</text>
+        <text class="value {{sub.remainingDays <= 7 ? 'warn' : ''}}">{{sub.remainingDays}} 天</text>
+      </view>
+      <view wx:if="{{sub.expired}}" class="expired-tag">已过期 - 降级为 FREE</view>
+    </view>
+  </view>
+
+  <!-- 套餐列表 -->
+  <view class="section-title">套餐对比</view>
+  <view class="plan-list">
+    <view
+      wx:for="{{plans}}"
+      wx:key="plan"
+      class="plan-card {{currentPlan === item.plan ? 'plan-current' : ''}} {{item.plan === 'PRO' ? 'plan-recommend' : ''}}"
+    >
+      <view wx:if="{{item.plan === 'PRO'}}" class="recommend-tag">推荐</view>
+      <view class="plan-name">{{item.name}}</view>
+      <view class="plan-price">
+        <text wx:if="{{item.priceYuan > 0}}" class="price-symbol">¥</text>
+        <text wx:if="{{item.priceYuan > 0}}" class="price-num">{{item.priceYuan}}</text>
+        <text wx:else class="price-num">免费</text>
+        <text wx:if="{{item.priceYuan > 0}}" class="price-unit">/月</text>
+      </view>
+      <view class="plan-limit">每天 {{item.dailyOrderLimit === 999 ? '不限' : item.dailyOrderLimit}} 单</view>
+      <view class="plan-features">
+        <view wx:for="{{item.features}}" wx:for-item="f" wx:key="*this" class="feature">
+          <text class="feature-dot">·</text>
+          <text>{{f}}</text>
+        </view>
+      </view>
+      <button
+        wx:if="{{currentPlan !== item.plan}}"
+        class="btn-plan {{item.plan === 'PRO' ? 'btn-plan-primary' : ''}}"
+        size="mini"
+        data-plan="{{item.plan}}"
+        bindtap="onPlanTap"
+      >选择 {{item.name}}</button>
+      <view wx:else class="btn-plan-current">✓ 当前套餐</view>
+    </view>
+  </view>
+
+  <!-- 兑换卡密 -->
+  <view class="section-title">兑换卡密</view>
+  <view class="card">
+    <view class="field">
+      <text class="field-label">卡密</text>
+      <input
+        class="input"
+        value="{{codeInput}}"
+        placeholder="请输入 32 位卡密"
+        maxlength="32"
+        bindinput="onCodeInput"
+      />
+    </view>
+    <button
+      class="btn-redeem"
+      loading="{{redeeming}}"
+      disabled="{{redeeming || !codeInput}}"
+      bindtap="onRedeem"
+    >立即兑换</button>
+    <view class="redeem-tip">卡密来源: 官方活动 / 渠道代理 / 客服发放, 一码一用</view>
+  </view>
+
+  <!-- 法律告知 -->
+  <view class="legal-footer">
+    <text>支付由微信支付完成, 退款遵循 7 天无理由规则</text>
+  </view>
+</view>

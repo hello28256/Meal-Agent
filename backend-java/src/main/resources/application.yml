@@ -1,0 +1,100 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: meal-agent-backend
+  profiles:
+    active: dev
+  jackson:
+    default-property-inclusion: non_null
+
+  # ----- Quartz 集群调度 (按 ADR 0005 §3) -----
+  quartz:
+    job-store-type: jdbc
+    jdbc:
+      initialize-schema: never    # schema 手工 init (docs/sql/002_schedule.sql + quartz 官方 DDL)
+    properties:
+      org:
+        quartz:
+          # 集群模式: 多节点共用一张 QRTZ_* 表, 抢锁触发
+          quartz.jobStore.isClustered: "true"
+          quartz.jobStore.clusterCheckinInterval: "10000"
+          # 集群行锁: 同一时刻只有一个调度器触发 Job
+          quartz.jobStore.acquireTriggersWithinLock: "true"
+          # 时区 (按 ADR 0005 §3 强制 Asia/Shanghai)
+          quartz.scheduler.timeZone: "Asia/Shanghai"
+          # Misfire 策略 (按 ADR 0005 §3 推荐 DoNothing)
+          quartz.jobStore.misfireThreshold: "60000"
+          # 线程池
+          quartz.threadPool.class: "org.quartz.simpl.SimpleThreadPool"
+          quartz.threadPool.threadCount: "10"
+          quartz.threadPool.threadPriority: "5"
+          # JobStore TX
+          quartz.jobStore.class: "org.quartz.impl.jdbcjobstore.JobStoreTX"
+          quartz.jobStore.driverDelegateClass: "org.quartz.impl.jdbcjobstore.StdJDBCDelegate"
+          # DataSource 复用 Spring 的 DataSource (见 ScheduleConfig#dataSourceCustomizer)
+
+  # ----- ShedLock (按 ADR 0005 §3 用户级串行锁) -----
+  shedlock:
+    default-lock-at-most-for: PT30S   # 兜底: 即使忘 unlock, 30s 后其他节点可抢
+    lock-provider: redis              # 使用 RedisLockProvider
+
+# 微信小程序配置（按 ADR 0005 §1 - 微信 code2session）
+wechat:
+  miniapp:
+    appid: ${WECHAT_MP_APPID:}
+    secret: ${WECHAT_MP_SECRET:}
+    code2session-url: https://api.weixin.qq.com/sns/jscode2session
+  # 同一 code 防重放窗口（秒）
+  code-replay-window-seconds: 30
+  # 微信支付 (阶段 3.5.1 订单模块, 阶段 4 真实接入)
+  pay:
+    enabled: false                       # 阶段 3.5.1 用 mock, 阶段 4 改 true 接真实 SDK
+    app-id: ${WECHAT_PAY_APP_ID:}
+    mch-id: ${WECHAT_PAY_MCH_ID:}
+    mch-serial-no: ${WECHAT_PAY_MCH_SERIAL:}
+    private-key-path: ${WECHAT_PAY_KEY_PATH:}
+    api-v3-key: ${WECHAT_PAY_API_V3_KEY:}
+    notify-url: ${WECHAT_PAY_NOTIFY_URL:https://api.meal-agent.example.com/api/v1/orders/pay/callback}
+    cert-path: ${WECHAT_PAY_CERT_PATH:}
+
+# JWT 配置（按 ADR 0005 §1）
+jwt:
+  # HMAC 签名密钥（HS256 ≥ 256 bit）。生产必须从 KMS 注入，禁止硬编码
+  secret: ${JWT_SECRET:dev-only-change-me-please-32bytes-min-xxxxxx}
+  issuer: meal-agent
+  access-token-ttl-seconds: 7200      # 2 小时
+  refresh-token-ttl-seconds: 2592000  # 30 天
+  # 旧 refresh jti 在 Redis 黑名单的 TTL（按剩余有效期）
+
+# Redisson（分布式锁 / 黑名单）
+redisson:
+  address: ${REDIS_HOST:localhost}:${REDIS_PORT:6379}
+  password: ${REDIS_PASSWORD:}
+  database: 0
+
+# 业务参数
+meal-agent:
+  schedule:
+    # 指数退避基础秒数 (按 ADR 0005 §3: 60s -> 300s -> 1500s, max 3)
+    retry-base-seconds: 60
+    retry-max-count: 3
+    # 抖动范围 ±20%
+    retry-jitter-ratio: 0.2
+    # next_fire_time 写回周期
+    next-fire-refresh-seconds: 30
+    # RabbitMQ exchange
+    task-exchange: meal.task
+    result-exchange: meal.result
+    task-queue-prefix: meal.task.
+
+# 模拟器池 (Python FastAPI 管理端, 阶段 3.6 实装 pool/manager.py)
+pool:
+  base-url: ${POOL_BASE_URL:http://localhost:8000}
+  # 心跳 5s 一次 (Agent 端调)
+  heartbeat-interval-seconds: 5
+  # 槽位 30s 失联判死
+  dead-after-seconds: 30

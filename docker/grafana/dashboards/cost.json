@@ -1,0 +1,60 @@
+{
+  "title": "Meal-Agent / Cost",
+  "uid": "meal-cost",
+  "schemaVersion": 38,
+  "timezone": "Asia/Shanghai",
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "tags": ["meal-agent", "cost", "vlm"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "VLM 总成本（按模型）",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (model) (rate(meal_agent_vlm_cost_yuan_total[5m]))",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyCNY" } }
+    },
+    {
+      "id": 2,
+      "title": "单订单 VLM 成本 P95（红线 2: ≤ ¥0.1）",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(meal_agent_vlm_cost_per_order_yuan_bucket[10m])))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyCNY", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 0.15 } ] } } }
+    },
+    {
+      "id": 3,
+      "title": "VLM 调用次数 / 单订单",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 4, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(meal_agent_vlm_calls_per_order_bucket[10m])))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "VLM Token 用量（按方向）",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (model, direction) (rate(meal_agent_vlm_tokens_total[5m]))",
+          "legendFormat": "{{model}}-{{direction}}"
+        }
+      ]
+    }
+  ]
+}

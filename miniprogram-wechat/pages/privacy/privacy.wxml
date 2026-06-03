@@ -1,0 +1,68 @@
+<view class="container">
+  <view class="meta">
+    <text class="meta-row">版本: v{{version}}</text>
+    <text class="meta-row">更新日期: {{updatedAt}}</text>
+  </view>
+
+  <view class="section">
+    <view class="section-title">1. 我们收集哪些信息</view>
+    <view class="section-body">
+      <view class="kv">
+        <text class="kv-key">微信 openid / unionid</text>
+        <text class="kv-val">用于识别你的账号; 通过微信小程序 wx.login() 获取</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">美团 Cookie</text>
+        <text class="kv-val">用于维持美团登录态; AES-GCM 加密存储, 不持久化密码</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">口味偏好 / 不吃的店</text>
+        <text class="kv-val">你主动输入; 用于 Agent 选餐时过滤</text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">位置 (可选)</text>
+        <text class="kv-val">用于计算配送距离; 你可拒绝授权</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">2. 我们如何使用</view>
+    <view class="section-body">
+      <text class="body">仅用于: 识别你的身份 / 执行你预约的点餐任务 / 推送状态通知 / 计费与退款。绝不出售给第三方。</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">3. 数据存储与安全</view>
+    <view class="section-body">
+      <text class="body">· 服务器全部位于国内地域\n· 敏感数据 (Cookie) 使用 AES-GCM 算法加密\n· 访问 Cookie 需经过审计日志记录 (谁/何时/对哪个 user)\n· 7 天无理由退款保留支付凭证</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">4. 你的权利 (PIPL)</view>
+    <view class="section-body">
+      <text class="body">· 查阅: 在"账号设置"查看我们持有的你的数据\n· 更正: 修改口味/地址/偏好\n· 删除: "我的 → 删除账号" 走完整流程\n· 撤回同意: 删除账号即视为撤回全部授权</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">5. 第三方共享</view>
+    <view class="section-body">
+      <text class="body">仅与微信支付 (支付凭证) / 微信订阅消息 (通知) 共享必要字段。无其他第三方。</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">6. 联系我们</view>
+    <view class="section-body">
+      <text class="body">邮箱: privacy@meal-agent.example</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <button class="btn-link" bindtap="goTerms">查看《用户协议》 →</button>
+    <button class="btn-link" bindtap="goAccountDelete">删除账号 / 撤回同意</button>
+  </view>
+</view>

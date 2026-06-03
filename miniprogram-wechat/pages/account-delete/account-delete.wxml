@@ -1,0 +1,77 @@
+<view class="container">
+  <view class="warning">
+    <text class="warning-title">⚠️ 重要提示</text>
+    <text class="warning-body">账号删除后以下数据将被永久清除, 且无法恢复:</text>
+  </view>
+
+  <view class="deletion-list">
+    <view class="deletion-item">
+      <text class="deletion-icon">📦</text>
+      <view class="deletion-text">
+        <text class="deletion-title">账号信息</text>
+        <text class="deletion-desc">昵称、头像、unionid 等</text>
+      </view>
+    </view>
+    <view class="deletion-item">
+      <text class="deletion-icon">🍱</text>
+      <view class="deletion-text">
+        <text class="deletion-title">历史订单</text>
+        <text class="deletion-desc">所有点餐记录、加购截图</text>
+      </view>
+    </view>
+    <view class="deletion-item">
+      <text class="deletion-icon">🔐</text>
+      <view class="deletion-text">
+        <text class="deletion-title">美团 Cookie</text>
+        <text class="deletion-desc">维持登录态的加密凭证</text>
+      </view>
+    </view>
+    <view class="deletion-item">
+      <text class="deletion-icon">⏰</text>
+      <view class="deletion-text">
+        <text class="deletion-title">定时任务</text>
+        <text class="deletion-desc">所有 Cron 调度、模拟器槽位</text>
+      </view>
+    </view>
+    <view class="deletion-item">
+      <text class="deletion-icon">💳</text>
+      <view class="deletion-text">
+        <text class="deletion-title">订阅与卡密</text>
+        <text class="deletion-desc">PRO/TEAM 剩余权益作废, 不可退</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="legal">
+    <text class="legal-title">法律依据 (PIPL §47)</text>
+    <text class="legal-body">依据《个人信息保护法》第 47 条, 你有权撤回此前给予的同意, 并要求我们删除你的个人信息。</text>
+  </view>
+
+  <!-- 二次确认 -->
+  <view class="confirm-section">
+    <view class="confirm-row">
+      <view class="checkbox {{agreed ? 'checkbox-checked' : ''}}" bindtap="onAgreeToggle">✓</view>
+      <text class="confirm-text">我已阅读并理解上述条款, 确认永久删除账号</text>
+    </view>
+
+    <view wx:if="{{agreed}}" class="reason-section">
+      <text class="reason-label">(可选) 离开原因, 帮我们改进产品</text>
+      <textarea
+        class="reason-input"
+        value="{{reason}}"
+        maxlength="200"
+        placeholder="请输入"
+        bindinput="onReasonInput"
+      />
+    </view>
+
+    <button
+      class="btn-delete"
+      loading="{{deleting}}"
+      disabled="{{!agreed || deleting}}"
+      bindtap="onDelete"
+    >{{agreed ? '永久删除账号' : '请先勾选确认'}}</button>
+
+    <button class="btn-cancel" bindtap="onCancel">我再想想</button>
+  </view>
+</view>

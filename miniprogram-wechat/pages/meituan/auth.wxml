@@ -1,0 +1,48 @@
+<view class="container">
+  <text class="page-desc">每个用户绑定一个美团账号，Cookie AES-GCM 加密存储（红线 5：不存密码）。到期需重新扫码。</text>
+
+  <!-- 当前账号状态 -->
+  <view wx:if="{{account.status !== 'NOT_BOUND'}}" class="status-card">
+    <view class="status-dot status-dot-{{account.status}}"></view>
+    <view class="status-info">
+      <text class="status-text">{{statusText[account.status]}}</text>
+      <text wx:if="{{account.lastLoginAt}}" class="status-meta">最近登录：{{account.lastLoginAt}}</text>
+      <text wx:elif="{{account.expiresAt}}" class="status-meta">到期：{{account.expiresAt}}</text>
+    </view>
+  </view>
+
+  <!-- 未绑定 / 失效 / 已过期：显示扫码登录 -->
+  <view wx:if="{{!sessionId}}">
+    <view wx:if="{{account.status === 'NOT_BOUND'}}" class="empty-card">
+      <text class="empty-icon">🛵</text>
+      <text class="empty-text">尚未绑定美团账号</text>
+    </view>
+    <view wx:elif="{{account.status === 'EXPIRED' || account.status === 'INVALID'}}" class="empty-card">
+      <text class="empty-icon">🔄</text>
+      <text class="empty-text">账号已失效，请重新扫码</text>
+    </view>
+
+    <view class="btn-row">
+      <button class="btn-primary" loading="{{creating}}" disabled="{{creating}}" bindtap="onCreateSession">
+        {{account.status === 'NOT_BOUND' ? '扫码绑定' : '重新扫码'}}
+      </button>
+      <button
+        wx:if="{{account.status !== 'NOT_BOUND'}}"
+        class="btn-danger"
+        bindtap="onUnbind"
+      >注销</button>
+    </view>
+  </view>
+
+  <!-- 扫码会话中 -->
+  <view wx:else class="qr-card">
+    <text class="qr-title">请用美团 App 扫码</text>
+    <text class="qr-tip">二维码每 90 秒刷新一次，过期后请重新生成</text>
+    <image class="qr-image" src="{{qrCodeUrl}}" mode="aspectFit" />
+    <text class="qr-status">{{scanStatusText}}</text>
+
+    <view class="btn-row">
+      <button class="btn-cancel" bindtap="onCancel">取消</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,48 @@
+{
+  "title": "Meal-Agent / Users",
+  "uid": "meal-users",
+  "schemaVersion": 38,
+  "timezone": "Asia/Shanghai",
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "tags": ["meal-agent", "users"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "活跃用户（按角色）",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (role) (meal_agent_user_active)",
+          "legendFormat": "{{role}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "订阅分布（FREE / PRO / TEAM）",
+      "type": "piechart",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (plan) (meal_agent_user_subscription)",
+          "legendFormat": "{{plan}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "风险账号分布（HEALTHY / RISKY / CRITICAL）",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (level) (meal_agent_risk_user_health)",
+          "legendFormat": "{{level}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 } ] } } }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# Prometheus 抓取配置（按 ADR 0006 §5）
+# 抓取后端 Java (8080) 与 Agent Python (8000) 的 /actuator/prometheus / /metrics 端点。
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: meal-agent-dev
+    monitor: meal-agent-prom
+
+# 告警加载（按 ADR 0006 §5 - 4 条告警规则）
+rule_files:
+  - "alerts/*.yml"
+
+# 告警路由（按 ADR 0006 §5 - 钉钉 webhook）
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  # 后端 Java（Spring Boot Actuator）
+  - job_name: 'backend-java'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['backend-java:8080']
+        labels:
+          service: 'backend-java'
+          tier: 'business'
+
+  # Agent Python（prometheus_client）
+  - job_name: 'agent-python'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['agent-python:8000']
+        labels:
+          service: 'agent-python'
+          tier: 'agent'
+
+  # Prometheus 自身
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

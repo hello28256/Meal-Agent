@@ -1,0 +1,46 @@
+{
+  "title": "Meal-Agent / Emulator Pool",
+  "uid": "meal-pool",
+  "schemaVersion": 38,
+  "timezone": "Asia/Shanghai",
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["meal-agent", "pool"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "模拟器槽位分布",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (state) (meal_agent_emulator_slots)",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "槽位获取 P95 延迟（秒）",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 4 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(meal_agent_pool_acquire_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 3,
+      "title": "DEAD 槽位累计",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 4, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(increase(meal_agent_pool_slot_dead_total[1h]))" }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 5 } ] } } }
+    }
+  ]
+}

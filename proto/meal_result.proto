@@ -1,0 +1,21 @@
+syntax = "proto3";
+package meal;
+
+// Python Agent -> Java 业务服务 任务结果回执（按 ADR 0005 §8）
+message MealResult {
+  string task_id = 1;
+  string user_id = 2;
+  ResultStatus status = 3;       // SUCCESS / FAILED
+  string order_id = 4;            // 成功时:落库订单号
+  string screenshot_url = 5;      // 成功时:购物车截图
+  string error_code = 6;          // 失败时:RISK_WARNING / LOGIN_EXPIRED / ...
+  string error_message = 7;       // 失败时:人类可读原因
+  int64 finished_at = 8;          // 毫秒时间戳
+}
+
+enum ResultStatus {
+  RESULT_STATUS_UNSPECIFIED = 0;
+  SUCCESS = 1;
+  FAILED = 2;
+  RETRYABLE_FAILED = 3;          // 失败但还可重试
+}

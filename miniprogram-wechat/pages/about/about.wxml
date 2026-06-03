@@ -1,0 +1,14 @@
+<view class="container">
+  <view class="card">
+    <view class="title">关于 Meal-Agent</view>
+    <view class="desc">用 AI Agent 帮你随机点外卖 + 定时下单</view>
+  </view>
+
+  <view class="section-title">技术栈</view>
+  <view class="tech-list">
+    <view class="tech-item">微信原生小程序</view>
+    <view class="tech-item">Java + Spring Boot 3</view>
+    <view class="tech-item">Python + FastAPI</view>
+    <view class="tech-item">Vue 3 + Vite</view>
+  </view>
+</view>

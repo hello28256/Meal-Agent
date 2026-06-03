@@ -1,0 +1,27 @@
+# Vite
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 工具
+auto-imports.d.ts
+components.d.ts
+*.tsbuildinfo
+
+# 日志
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,34 @@
+# ============================================================
+#  agent-python Dockerfile
+# ============================================================
+FROM python:3.12-slim AS base
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# 系统依赖（uiautomator2 需要 adb 客户端）
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        adb \
+        tzdata \
+        curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && echo "Asia/Shanghai" > /etc/timezone
+
+# 先装依赖利用缓存
+COPY pyproject.toml ./
+RUN pip install --upgrade pip && \
+    pip install -e "."
+
+# 复制源码
+COPY src ./src
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD curl -fsS http://localhost:8000/api/v1/health || exit 1
+
+CMD ["uvicorn", "meal_agent.main:app", "--host", "0.0.0.0", "--port", "8000"]

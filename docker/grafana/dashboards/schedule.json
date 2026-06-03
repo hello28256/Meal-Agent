@@ -1,0 +1,48 @@
+{
+  "title": "Meal-Agent / Schedule",
+  "uid": "meal-schedule",
+  "schemaVersion": 38,
+  "timezone": "Asia/Shanghai",
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "tags": ["meal-agent", "schedule"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "调度触发速率（按状态）",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(meal_agent_schedule_fire_total[5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "ShedLock 等待耗时（秒）",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 4 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(meal_agent_shedlock_wait_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 3,
+      "title": "失败重试（按 attempt）",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 4 },
+      "targets": [
+        {
+          "expr": "sum by (attempt) (increase(meal_agent_schedule_retry_total[15m]))",
+          "legendFormat": "attempt-{{attempt}}"
+        }
+      ]
+    }
+  ]
+}

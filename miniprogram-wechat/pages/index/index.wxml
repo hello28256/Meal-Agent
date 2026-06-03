@@ -1,0 +1,81 @@
+<view class="container">
+  <view class="header">
+    <text class="title">🍱 Meal-Agent</text>
+    <text class="subtitle">让 AI 帮你随机点外卖</text>
+  </view>
+
+  <view class="card">
+    <view class="card-title">
+      <text>服务健康</text>
+      <button class="btn-refresh" size="mini" loading="{{loading}}" bindtap="refresh">刷新</button>
+    </view>
+    <view wx:if="{{javaHealth}}" class="card-body">
+      <view class="row"><text class="label">服务</text><text>{{javaHealth.service}}</text></view>
+      <view class="row"><text class="label">版本</text><text>{{javaHealth.version}}</text></view>
+      <view class="row">
+        <text class="label">状态</text>
+        <text class="tag tag-success">{{javaHealth.status}}</text>
+      </view>
+      <view class="row"><text class="label">心跳</text><text>{{javaHealth.timestamp}}</text></view>
+    </view>
+    <view wx:else class="card-empty">暂无数据</view>
+  </view>
+
+  <view wx:if="{{!isAuthenticated}}" class="card login-card">
+    <text class="login-title">登录后解锁全部功能</text>
+    <button class="btn-primary" bindtap="goLogin">微信登录</button>
+  </view>
+
+  <view wx:else class="menu">
+    <view class="menu-item" bindtap="goSchedule">
+      <text class="menu-icon">⏰</text>
+      <view class="menu-text">
+        <text class="menu-title">定时设置</text>
+        <text class="menu-desc">周二 12:00 自动点午餐</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goPreference">
+      <text class="menu-icon">🍽</text>
+      <view class="menu-text">
+        <text class="menu-title">口味偏好</text>
+        <text class="menu-desc">预算 / 忌口 / 不吃的店</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goOrders">
+      <text class="menu-icon">📦</text>
+      <view class="menu-text">
+        <text class="menu-title">我的订单</text>
+        <text class="menu-desc">查看待付款 / 已完成</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goMeituan">
+      <text class="menu-icon">🛵</text>
+      <view class="menu-text">
+        <text class="menu-title">美团账号</text>
+        <text class="menu-desc">扫码授权（Cookie 加密存）</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goBilling">
+      <text class="menu-icon">💎</text>
+      <view class="menu-text">
+        <text class="menu-title">套餐 / 卡密</text>
+        <text class="menu-desc">订阅、兑换、续费</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goPrivacy">
+      <text class="menu-icon">🛡</text>
+      <view class="menu-text">
+        <text class="menu-title">隐私与协议</text>
+        <text class="menu-desc">隐私政策 / 用户协议</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <button class="btn-secondary" bindtap="goAbout">关于项目 →</button>
+</view>

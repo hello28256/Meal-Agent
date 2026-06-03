@@ -1,0 +1,123 @@
+.container {
+  padding: 32rpx;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-desc {
+  font-size: 26rpx;
+  color: #6b7785;
+  margin-bottom: 24rpx;
+  padding: 0 8rpx;
+  line-height: 1.6;
+}
+
+.list {
+  flex: 1;
+  margin-bottom: 32rpx;
+}
+.list-empty {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 80rpx 0;
+  text-align: center;
+  color: #a0aec0;
+  font-size: 28rpx;
+}
+
+.item {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 28rpx 32rpx;
+  margin-bottom: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+.item-disabled {
+  opacity: 0.55;
+}
+.item-info {
+  flex: 1;
+}
+.item-label {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2c3e50;
+}
+.item-next {
+  display: block;
+  font-size: 24rpx;
+  color: #86909c;
+  margin-top: 8rpx;
+}
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.item-delete {
+  font-size: 24rpx;
+  color: #f53f3f;
+  padding: 8rpx 16rpx;
+  line-height: 1.4;
+}
+
+.add-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+.add-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+  color: #2c3e50;
+}
+.field {
+  margin-bottom: 24rpx;
+}
+.field-label {
+  display: block;
+  font-size: 26rpx;
+  color: #6b7785;
+  margin-bottom: 8rpx;
+}
+.picker {
+  background: #f7f8fa;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  color: #2c3e50;
+}
+.meal-row {
+  display: flex;
+  gap: 12rpx;
+}
+.meal-chip {
+  flex: 1;
+  text-align: center;
+  background: #f7f8fa;
+  border-radius: 12rpx;
+  padding: 18rpx 0;
+  font-size: 26rpx;
+  color: #4a5564;
+}
+.meal-chip-active {
+  background: #001529;
+  color: #fff;
+}
+
+.btn-add {
+  background: #001529;
+  color: #fff;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-top: 16rpx;
+}
