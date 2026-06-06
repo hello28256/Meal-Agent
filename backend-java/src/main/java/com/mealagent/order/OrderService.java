@@ -104,6 +104,54 @@ public class OrderService {
         return saved;
     }
 
+    /**
+     * 阶段 4 支付回调统一入口 (供 pay.PaymentCallbackController 调用)。
+     * <p>
+     * 与 {@link #markPaidByWechatCallback} 等价语义, 但返回更详细结果 (含 userId) 给调用方做后续动作 (推订阅消息等)。
+     */
+    @Transactional
+    public PaidResult markPaidByCallback(Long orderId, String wxTransactionId) {
+        Order order = markPaidByWechatCallback(orderId, wxTransactionId);
+        return new PaidResult(order.getId(), order.getUserId(), order.getStatus(), wxTransactionId);
+    }
+
+    /**
+     * 阶段 4 退款回调: PAID -> FAILED (业务侧"单子结束, 钱已退")。
+     * <p>
+     * 如需独立 REFUNDED 子态可后续在 OrderStateMachine 加, 当前用 FAILED 表达已结束。
+     */
+    @Transactional
+    public RefundedResult markFailedByRefund(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId, null));
+        OrderStateMachine from = OrderStateMachine.valueOf(order.getStatus());
+        // 只允许 PAID 状态退款; 终态 / 非支付态全部抛异常
+        if (from != OrderStateMachine.PAID) {
+            throw new OrderStateMachine.IllegalTransitionException(from, OrderStateMachine.FAILED);
+        }
+        order.setStatus(OrderStateMachine.FAILED.name());
+        orderRepository.save(order);
+        log.info("[ORDER] refunded id={} prevStatus={}", orderId, from);
+        return new RefundedResult(order.getId(), order.getUserId(), order.getStatus());
+    }
+
+    /**
+     * 阶段 4 唤起支付前: 写 wx_prepay_id (order 不推进状态, 由 Controller 调 transition 推到 CONFIRMED)。
+     * <p>
+     * 业务流:
+     *   1. 调 wechatPayService.createJsapiOrder 拿到 prepayId
+     *   2. 调本方法存 prepayId (order 仍处 ADDED_TO_CART)
+     *   3. 调 transition 推到 CONFIRMED
+     *   4. 返回前端调起参数
+     */
+    @Transactional
+    public Order attachPrepayId(Long orderId, Long userId, String prepayId) {
+        Order order = orderRepository.findByIdAndUserId(orderId, userId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId, userId));
+        order.setWxPrepayId(prepayId);
+        return orderRepository.save(order);
+    }
+
     /** 标记完成 (用户确认收货) */
     @Transactional
     public Order markCompleted(Long orderId, Long userId) {
@@ -165,4 +213,10 @@ public class OrderService {
             super("order not found: id=" + id + " userId=" + userId);
         }
     }
+
+    /** 支付回调结果 (供 pay.PaymentCallbackController 推订阅消息用) */
+    public record PaidResult(Long orderId, Long userId, String status, String wxTransactionId) {}
+
+    /** 退款回调结果 */
+    public record RefundedResult(Long orderId, Long userId, String status) {}
 }

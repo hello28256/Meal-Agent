@@ -1,8 +1,6 @@
 package com.mealagent.metrics;
 
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.prometheus.PrometheusConfig;
-import io.micrometer.prometheus.PrometheusMeterRegistry;
 import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,18 +12,19 @@ import org.springframework.context.annotation.Configuration;
  * Spring Boot Actuator + micrometer-registry-prometheus 自动配置。
  * <p>
  * 这里加一个 commonTags: application=meal-agent（区分多服务实例）。
+ * <p>
+ * 命名冲突: micrometer 的 PrometheusConfig 跟本类同名，
+ * 内部用全限定名 io.micrometer.prometheus.PrometheusConfig 引用。
  */
 @Configuration
-public class PrometheusConfig {
+public class CommonTagsConfig {
 
     @Bean
     public MeterRegistryCustomizer<MeterRegistry> commonTags() {
         return registry -> registry.config().commonTags("application", "meal-agent-backend");
     }
 
-    /** 显式声明 PrometheusMeterRegistry，避免 Spring 6 自动配置缺失。 */
-    @Bean
-    public PrometheusMeterRegistry prometheusMeterRegistry() {
-        return new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
-    }
+    // 移除显式 PrometheusMeterRegistry bean — 与 Spring Boot Actuator 的
+    // PrometheusMetricsExportAutoConfiguration#prometheusConfig bean 名字冲突。
+    // 让 Spring Boot 自动配置接管即可。
 }

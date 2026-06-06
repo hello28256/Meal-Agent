@@ -73,7 +73,22 @@ public class UserController {
         return ApiResponse.ok(UserPreferenceDto.from(userService.updatePreference(uid, patch)));
     }
 
+    /**
+     * 取所有 ACTIVE 用户 ID 列表（供 agent-python 启动时注册 RabbitMQ consumer）。
+     * 契约: GET /api/v1/users/active -> {"code":0,"data":{"users":[1,2,...]}}
+     * 注意: SecurityConfig 已放行此 path, 不需要 token。
+     * TODO(生产): 改用 service token 校验或 IP 白名单,避免泄露用户 ID 列表。
+     */
+    @GetMapping("/active")
+    public ApiResponse<ActiveUsersResponse> listActive() {
+        return ApiResponse.ok(new ActiveUsersResponse(userService.findActiveUserIds()));
+    }
+
     // ============== DTO ==============
+
+    /** /active 端点响应包装:agent 端期望顶层是 {"users": [...]}。 */
+    public record ActiveUsersResponse(List<Long> users) {
+    }
 
     @Data
     public static class UserDto {

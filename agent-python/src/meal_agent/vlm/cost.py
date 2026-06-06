@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
 # 输入价 = 基准;cache 读取价 = 输入价 × 0.1;cache 写入价 = 输入价 × 1.25。
 # 选 Sonnet 4.6 作主模型,Haiku 4.5 作 fallback。
+# 临时 fallback: MiniMax-M3 暂用 claude-sonnet-4-6 同价,等拿到实际报价后校准。
 _PRICING_USD_PER_M: dict[str, dict[str, float]] = {
     "claude-sonnet-4-6": {
         "input": 3.00,
@@ -37,6 +38,12 @@ _PRICING_USD_PER_M: dict[str, dict[str, float]] = {
         "output": 5.00,
         "cache_read": 0.10,
         "cache_write": 1.25,
+    },
+    "MiniMax-M3": {  # TODO: 用真实 MiniMax-M3 报价替换(暂用 sonnet 4-6 同价)
+        "input": 3.00,
+        "output": 15.00,
+        "cache_read": 0.30,
+        "cache_write": 3.75,
     },
 }
 
@@ -77,7 +84,12 @@ class TokenUsage:
 
     @classmethod
     def from_anthropic(cls, usage: object) -> TokenUsage:
-        """从 anthropic.types.Usage 构造,缺失字段按 0 兜底。"""
+        """从 anthropic.types.Usage 构造(Anthropic 官方 + Anthropic 兼容服务都返回这个格式)。
+
+        兼容服务(例如 MiniMax)虽然底层是其他模型,但响应里仍带
+        input_tokens/output_tokens/cache_creation_input_tokens/cache_read_input_tokens
+        字段,直接复用。
+        """
         return cls(
             input_tokens=int(getattr(usage, "input_tokens", 0) or 0),
             output_tokens=int(getattr(usage, "output_tokens", 0) or 0),

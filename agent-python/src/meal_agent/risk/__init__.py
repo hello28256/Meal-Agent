@@ -11,7 +11,7 @@
 - #4 拟人化:行为多样化是拟人化的延伸
 """
 
-from meal_agent.risk.account_health import AccountHealthReporter, HealthEvent
+from meal_agent.risk.account_health import AccountHealthReporter, HealthEvent, get_reporter
 from meal_agent.risk.behavior_diversity import (
     BehaviorDiversifier,
     ComboChoice,
@@ -41,6 +41,7 @@ __all__ = [
     "IpPoolError",
     "KeywordPool",
     "browse_path",
+    "get_reporter",
     "is_in_cooldown",
     "pick_combo",
     "pick_keyword",

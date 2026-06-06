@@ -25,7 +25,6 @@ from loguru import logger
 
 from meal_agent.config import settings
 
-
 # Java 端风控事件端点（按 ADR 0006 §7 risk 模块边界）
 JAVA_RISK_EVENT_ENDPOINT = "/api/v1/risk/event"
 

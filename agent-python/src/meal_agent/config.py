@@ -1,5 +1,6 @@
 """Agent 服务配置（按 ADR 0003：RabbitMQ + HTTP）。"""
 
+from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -36,9 +37,11 @@ class Settings(BaseSettings):
     action_jitter_ratio: float = 0.3  # ±30% 抖动
 
     # VLM 兜底（按 ADR 0001 / ADR 0004 §1）
-    vlm_provider: str = "anthropic"  # anthropic | openai
     vlm_model: str = "claude-sonnet-4-6"
     anthropic_api_key: str = ""
+    # Anthropic 兼容服务用 — 留空走 Anthropic 官方,非空指向兼容 endpoint(URL 含 /v1)
+    # 例: https://api.minimaxi.com/anthropic (用作 base_url,SDK 自动加 /v1/messages)
+    anthropic_base_url: str = ""
 
     # VLM 成本控制（按 architecture.md §5 红线 #2）
     vlm_max_calls_per_order: int = 3
@@ -66,8 +69,6 @@ class Settings(BaseSettings):
     minio_secret_key: str = ""
     handoff_cooldown_seconds: int = 1800
     handoff_java_endpoint: str = "/api/v1/notify/handoff"
-    # Redis: 接管冷却 key 用;开发环境同机部署,生产由部署平台注入覆盖
-    redis_url: str = "redis://localhost:6379/0"
 
     # 模拟器池(按 ADR 0005 §2)
     pool_max_idle_pods: int = 10                  # WARM 状态空闲 Pod 上限,超出走 DRAINING
@@ -76,6 +77,26 @@ class Settings(BaseSettings):
     pool_heartbeat_dead_after_seconds: int = 30   # 30s 无心跳判 DEAD
     pool_slot_state_redis_prefix: str = "pool:slot:"   # Redis 槽位 hash key 前缀
     pool_user_index_redis_prefix: str = "pool:user:"   # user_id -> slot_id 反向索引
+
+    # Redis 密码(由 docker-compose 注入 REDIS_PASSWORD 环境变量;开发环境默认 dev)。
+    # redis_url 在下面用 property 动态拼,带上密码。生产环境务必用 secrets 注入。
+    redis_host: str = "redis"                     # docker-compose service 名
+    redis_port: int = 6379
+    redis_db: int = 0
+    redis_password: str = ""                      # 空 = 无密码,非空 = 走 AUTH
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def redis_url(self) -> str:
+        """动态构造的 Redis URL,带密码(如设了) + 强制 RESP2 协议。
+
+        强制 RESP2 的原因: redis-py 5+ 默认走 RESP3 + HELLO 握手,某些 Redis 7 配置
+        会拒 HELLO,报 AuthenticationError。强制 RESP2 跳过 HELLO,稳。
+        """
+        auth = f":{self.redis_password}@" if self.redis_password else ""
+        return (
+            f"redis://{auth}{self.redis_host}:{self.redis_port}/{self.redis_db}?protocol=2"
+        )
 
     # Cookie 加密(按 ADR 0005 §2 + 红线 #5)
     # MASTER KEY 由 KMS 注入(K8s Secret -> env),64 hex chars = 32 bytes

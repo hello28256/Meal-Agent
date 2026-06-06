@@ -30,7 +30,7 @@ async def health() -> HealthResponse:
         config_summary={
             "http_port": settings.http_port,
             "rabbitmq_host": settings.rabbitmq_host,
-            "vlm_provider": settings.vlm_provider,
+            "anthropic_base_url": settings.anthropic_base_url or "(official)",
             "vlm_model": settings.vlm_model,
         },
     )

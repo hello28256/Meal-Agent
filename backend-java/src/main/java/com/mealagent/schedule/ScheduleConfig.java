@@ -29,7 +29,7 @@ public class ScheduleConfig {
      * 避免 Quartz 内部另起一份数据源.
      */
     @Bean
-    public org.springframework.boot.autoconfigure.quartz.SchedulerFactoryBeanCustomizer dataSourceCustomizer(
+    public org.springframework.boot.autoconfigure.quartz.SchedulerFactoryBeanCustomizer quartzDataSourceCustomizer(
             DataSource dataSource) {
         return factory -> factory.setDataSource(dataSource);
     }

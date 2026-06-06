@@ -73,40 +73,54 @@ _RETRYABLE_PIKA_ERRORS: tuple[type[BaseException], ...] = (
 
 
 def _parse_task_message(body: bytes) -> OrderTask:
-    """解析 Java 端下发的任务消息。
+    """解析 Java 端下发的任务消息（Protobuf 二进制，proto/meal_task.proto）。
 
-    期望格式(JSON):
-    {
-        "task_id": "uuid",
-        "user_id": "u_123",
-        "emulator_serial": "127.0.0.1:5555",
-        "preference": {
-            "keyword": "肯德基",
-            "combo_hint": "最便宜",
-            "address_hint": "公司",
-            "budget_yuan": 35.0,
-            "extra": {}
-        }
-    }
+    字段映射:
+      MealTask.task_id              → OrderTask.task_id
+      MealTask.user_id              → OrderTask.user_id
+      MealTask.preference.budget_max (string, "30.00") → OrderPreference.budget_yuan (float)
+      MealTask.preference.delivery_address           → OrderPreference.address_hint
+      MealTask.preference.exclude_merchants / taste_tags → OrderPreference.extra(暂时塞 extra)
+      MealTask.type / scheduled_at / callback_url    → OrderPreference.extra(暂时塞 extra)
+
+    注:OrderPreference 是 dataclass, 核心字段是 keyword/combo_hint/address_hint/budget_yuan/extra。
+    proto 里有但 OrderPreference 没的字段, 先塞 extra 字典, 后续要严格映射时再加 OrderPreference 字段。
     """
-    try:
-        payload: dict[str, Any] = json.loads(body)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"任务消息非 JSON: {e}") from e
+    from meal_agent.proto_gen import meal_task_pb2
 
-    pref_data = payload.get("preference") or {}
+    msg = meal_task_pb2.MealTask()
+    try:
+        msg.ParseFromString(body)
+    except Exception as e:
+        raise ValueError(f"任务消息 Protobuf 解析失败 (len={len(body)}): {e}") from e
+
+    if not msg.task_id or not msg.user_id:
+        raise ValueError(f"任务消息缺必填字段 task_id/user_id: {msg!r}")
+
+    pref_proto = msg.preference
+    extra: dict[str, Any] = {}
+    if pref_proto.exclude_merchants:
+        extra["exclude_merchants"] = list(pref_proto.exclude_merchants)
+    if pref_proto.taste_tags:
+        extra["taste_tags"] = list(pref_proto.taste_tags)
+    if msg.scheduled_at:
+        extra["scheduled_at_ms"] = msg.scheduled_at
+    if msg.callback_url:
+        extra["callback_url"] = msg.callback_url
+    if msg.type:
+        # TaskType enum int 值
+        extra["task_type"] = meal_task_pb2.TaskType.Name(msg.type)
+
     pref = OrderPreference(
-        keyword=pref_data.get("keyword", ""),
-        combo_hint=pref_data.get("combo_hint", ""),
-        address_hint=pref_data.get("address_hint", ""),
-        budget_yuan=float(pref_data.get("budget_yuan", 0.0)),
-        extra=pref_data.get("extra") or {},
+        address_hint=pref_proto.delivery_address or "",
+        budget_yuan=float(pref_proto.budget_max) if pref_proto.budget_max else 0.0,
+        extra=extra,
     )
     return OrderTask(
-        user_id=str(payload["user_id"]),
-        task_id=str(payload["task_id"]),
+        user_id=str(msg.user_id),
+        task_id=str(msg.task_id),
         preference=pref,
-        emulator_serial=payload.get("emulator_serial") or settings.adb_serial,
+        emulator_serial=settings.adb_serial,  # proto 里没这字段, 用全局配置
         current_step=OrderStep.IDLE,
     )
 
@@ -240,7 +254,7 @@ class _UserTaskConsumer:
             exchange_type="topic",
             durable=True,
         )
-        ch.queue_declare(queue=self._queue, durable=True)
+        ch.queue_declare(queue=self._queue, durable=True, auto_delete=True)
         ch.queue_bind(
             queue=self._queue,
             exchange=settings.rabbitmq_exchange_meal_task,
@@ -462,7 +476,18 @@ async def fetch_active_users(
     except (httpx.HTTPError, ValueError) as e:
         logger.warning("[runner] fetch_active_users 失败,返回空列表: {}", e)
         return []
-    users = data.get("users") if isinstance(data, dict) else None
+    # 兼容两种返回格式:
+    # - 扁平: {"users": [1, 2]}
+    # - Java ApiResponse 包装: {"code": 0, "data": {"users": [1, 2]}}
+    if isinstance(data, dict):
+        if isinstance(data.get("users"), list):
+            users = data["users"]
+        elif isinstance(data.get("data"), dict) and isinstance(data["data"].get("users"), list):
+            users = data["data"]["users"]
+        else:
+            users = None
+    else:
+        users = None
     if not isinstance(users, list):
         logger.warning("[runner] /users/active 返回结构异常: {}", data)
         return []

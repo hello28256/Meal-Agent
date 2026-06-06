@@ -18,10 +18,12 @@ from meal_agent.metrics.prometheus_exporter import (
     anomaly_total,
     get_registry,
     handoff_total,
+    measure,
     step_duration_seconds,
     vlm_decision_seconds,
     vlm_total,
 )
+from meal_agent.metrics.routes import metrics_app, metrics_endpoint_config
 
 __all__ = [
     "CounterMetric",
@@ -32,6 +34,9 @@ __all__ = [
     "anomaly_total",
     "get_registry",
     "handoff_total",
+    "measure",
+    "metrics_app",
+    "metrics_endpoint_config",
     "step_duration_seconds",
     "vlm_decision_seconds",
     "vlm_total",

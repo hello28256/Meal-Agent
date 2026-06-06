@@ -18,6 +18,11 @@ import {
   Refresh,
   Expand,
   Fold,
+  Wallet,
+  Key,
+  Warning,
+  List,
+  DataLine,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { logout as apiLogout } from '@/api/auth'
@@ -36,6 +41,11 @@ const menus = [
   { path: '/orders', name: '订单监控', icon: Tickets },
   { path: '/schedules', name: '调度看板', icon: AlarmClock },
   { path: '/pool', name: '模拟器池', icon: Cellphone },
+  { path: '/billing', name: '订阅管理', icon: Wallet },
+  { path: '/redeem-codes', name: '卡密管理', icon: Key },
+  { path: '/risk', name: '风控看板', icon: Warning },
+  { path: '/audit', name: '审计日志', icon: List },
+  { path: '/metrics', name: '监控指标', icon: DataLine },
   { path: '/about', name: '关于', icon: Document },
 ]
 

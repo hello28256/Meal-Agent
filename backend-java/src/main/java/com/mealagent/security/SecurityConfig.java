@@ -42,6 +42,13 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/**",
                                 "/api/v1/health",
+                                "/api/v1/billing/plans",
+                                // agent-python 启动时拉活跃租户列表 — 仅返回 user_id, 无敏感信息
+                                // TODO(生产): 加 service token 或 IP 白名单
+                                "/api/v1/users/active",
+                                // 微信支付 / 退款回调: 验签在 Controller 内部, 此处放行 HTTP 调用
+                                "/api/v1/orders/pay/callback",
+                                "/api/v1/orders/refund/callback",
                                 "/error"
                         ).permitAll()
                         .anyRequest().authenticated()

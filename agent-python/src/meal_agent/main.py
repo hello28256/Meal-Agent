@@ -13,6 +13,7 @@ from meal_agent.config import settings
 from meal_agent.metrics.routes import metrics_app, metrics_endpoint_config
 from meal_agent.pool import routes as pool_routes
 from meal_agent.pool.lifecycle import start_pool_lifecycle, stop_pool_lifecycle
+from meal_agent.pool.manager import get_manager
 from meal_agent.tasks.runner import (
     fetch_active_users,
     get_registry,
@@ -40,6 +41,21 @@ async def lifespan(app: FastAPI):
     )
     # 1) 启动模拟器池后台循环(心跳 reaper + 闲置 reaper)
     await start_pool_lifecycle()
+    # 1.5) dev 环境:自动 register 一个 WARM 槽位(用 settings.adb_serial)。
+    #      生产 K8s 环境下由 Pod 启动时各自动 register,这里 hardcoded 是 dev 链路通。
+    #      开关: env DEV_AUTO_REGISTER_SLOT=1 (默认开启)
+    import os
+    if os.environ.get("DEV_AUTO_REGISTER_SLOT", "1") == "1":
+        try:
+            mgr = get_manager()
+            await mgr.register(
+                slot_id="dev-emu-1",
+                adb_serial=settings.adb_serial,
+                notes="dev auto-registered by lifespan",
+            )
+            logger.info("[lifespan] dev slot registered: dev-emu-1 -> {}", settings.adb_serial)
+        except Exception as e:
+            logger.warning("[lifespan] dev slot register 失败 (非致命): {}", e)
     # 2) 从 Java 拉活跃用户列表 + 注册每个 user 的 MQ consumer
     users = await fetch_active_users()
     logger.info("[lifespan] 拉到活跃用户 {} 个: {}", len(users), users)

@@ -19,19 +19,18 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 import redis.asyncio as aioredis
 from loguru import logger
 
 from meal_agent.config import settings
 
-
 # Redis cooldown key（Java 端负责写,本模块只读）
 COOLDOWN_KEY_TEMPLATE = "risk:cooldown:{user_id}"
 
 
-class HealthLevel(str, Enum):
+class HealthLevel(StrEnum):
     """账号健康度等级（与 Java 端 account_health.health 字段对齐）。"""
 
     HEALTHY = "HEALTHY"
@@ -133,7 +132,7 @@ class DegradationChecker:
         self,
         user_id: str,
         *,
-        now: float | None = None,
+        now: float | None = None,  # noqa: ARG002 - 预留用于未来时间一致性
     ) -> HealthLevel:
         """从冷却 TTL 长度反推健康度（不调 Java,纯本地查 Redis）。
 
@@ -142,7 +141,6 @@ class DegradationChecker:
             - RISKY:     0 < TTL <= 24h
             - HEALTHY:   无 cooldown key
         """
-        ts = now if now is not None else time.time()
         r = await self._get_redis()
         key = COOLDOWN_KEY_TEMPLATE.format(user_id=user_id)
 

@@ -7,15 +7,18 @@ WORKDIR /build
 
 # 先复制 pom.xml 利用 Docker 缓存
 COPY pom.xml ./
-COPY ../proto /proto
-RUN mvn -B dependency:go-offline
+COPY --from=proto / /proto
+# 注入阿里云 Maven 镜像（settings.xml 放在 backend-java/ 与 pom.xml 同级，build context 内）
+COPY maven-settings.xml /root/.m2/settings.xml
+RUN mvn -B -s /root/.m2/settings.xml dependency:go-offline
 
 # 复制源码并编译
 COPY src ./src
 RUN mvn -B clean package -DskipTests
 
 # ----- 运行期 -----
-FROM eclipse-temurin:17-jre-alpine
+# 用 amazoncorretto 替代 eclipse-temurin:17-jre-alpine (后者没有 arm64 镜像)
+FROM amazoncorretto:17-alpine
 WORKDIR /app
 
 # 镜像内时区设到上海

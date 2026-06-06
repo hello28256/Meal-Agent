@@ -65,6 +65,36 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '模拟器池', requiresAuth: true, requiresAdmin: true },
       },
       {
+        path: 'billing',
+        name: 'billing',
+        component: () => import('@/views/Billing.vue'),
+        meta: { title: '订阅管理', requiresAuth: true, requiresAdmin: true },
+      },
+      {
+        path: 'redeem-codes',
+        name: 'redeem-codes',
+        component: () => import('@/views/RedeemCodes.vue'),
+        meta: { title: '卡密管理', requiresAuth: true, requiresAdmin: true },
+      },
+      {
+        path: 'risk',
+        name: 'risk',
+        component: () => import('@/views/Risk.vue'),
+        meta: { title: '风控看板', requiresAuth: true, requiresAdmin: true },
+      },
+      {
+        path: 'audit',
+        name: 'audit',
+        component: () => import('@/views/AuditLog.vue'),
+        meta: { title: '审计日志', requiresAuth: true, requiresAdmin: true },
+      },
+      {
+        path: 'metrics',
+        name: 'metrics',
+        component: () => import('@/views/Metrics.vue'),
+        meta: { title: '监控指标', requiresAuth: true, requiresAdmin: true },
+      },
+      {
         path: 'about',
         name: 'about',
         component: () => import('@/views/About.vue'),

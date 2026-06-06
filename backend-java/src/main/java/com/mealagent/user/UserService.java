@@ -125,4 +125,15 @@ public class UserService {
         if (avatarUrl != null) u.setAvatarUrl(avatarUrl);
         return userRepo.save(u);
     }
+
+    /**
+     * 取所有 ACTIVE 用户的 ID 列表（供 agent 拉活跃租户 / RabbitMQ 注册 consumer 用）。
+     * 不返回昵称/unionid/手机号等敏感字段 — 跟 agent 端契约一致。
+     */
+    @Transactional(readOnly = true)
+    public List<Long> findActiveUserIds() {
+        return userRepo.findByStatus(Status.ACTIVE).stream()
+                .map(User::getId)
+                .toList();
+    }
 }

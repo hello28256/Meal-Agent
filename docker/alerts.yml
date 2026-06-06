@@ -1,0 +1,76 @@
+# ============================================================
+#  Meal-Agent Prometheus 告警规则 (E2E 测试用)
+#  按 ADR 0006 §5 4 条告警策略
+# ============================================================
+
+groups:
+  - name: meal-agent.orders
+    interval: 30s
+    rules:
+      # 1. 订单成功率 < 80% 持续 5min → 钉钉
+      - alert: OrderFailureRateHigh
+        expr: |
+          (
+            sum(rate(meal_agent_orders_total{status="failed"}[5m]))
+            /
+            sum(rate(meal_agent_orders_total[5m]))
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: critical
+          service: meal-agent-java
+        annotations:
+          summary: "订单失败率超过 20% 持续 5 分钟"
+          description: "美团点餐失败率: {{ $value | humanizePercentage }}"
+
+  - name: meal-agent.cost
+    interval: 30s
+    rules:
+      # 2. VLM 单订单成本 > ¥0.15 → 钉钉 (红线 2 上限 0.1)
+      - alert: VlmCostPerOrderHigh
+        expr: |
+          (
+            sum(rate(meal_agent_vlm_cost_yuan_total[5m]))
+            /
+            sum(rate(meal_agent_orders_total[5m]))
+          ) > 0.15
+        for: 5m
+        labels:
+          severity: critical
+          service: meal-agent-python
+        annotations:
+          summary: "VLM 单订单成本超过 ¥0.15 (红线 2 上限 0.1)"
+          description: "当前: ¥{{ $value }}"
+
+  - name: meal-agent.pool
+    interval: 30s
+    rules:
+      # 3. 模拟器 DEAD > 5 → 钉钉
+      - alert: EmulatorDeadCountHigh
+        expr: sum(meal_agent_emulator_slots{state="dead"}) > 5
+        for: 5m
+        labels:
+          severity: critical
+          service: meal-agent-python
+        annotations:
+          summary: "死亡模拟器数量超过 5"
+          description: "当前 DEAD 模拟器: {{ $value }}"
+
+  - name: meal-agent.payment
+    interval: 30s
+    rules:
+      # 4. 支付回调 5xx > 10% → 钉钉
+      - alert: PaymentCallback5xxHigh
+        expr: |
+          (
+            sum(rate(meal_agent_pay_callback_5xx_total[5m]))
+            /
+            sum(rate(meal_agent_pay_callback_total[5m]))
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          service: meal-agent-java
+        annotations:
+          summary: "微信支付回调 5xx 比例超过 10%"
+          description: "5xx 率: {{ $value | humanizePercentage }}"

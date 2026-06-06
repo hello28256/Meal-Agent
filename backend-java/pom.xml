@@ -24,6 +24,7 @@
         <redisson.version>3.27.2</redisson.version>
         <shedlock.version>5.16.0</shedlock.version>
         <wechatpay.version>0.2.16</wechatpay.version>
+        <mockito.version>5.11.0</mockito.version>
     </properties>
 
     <dependencies>
@@ -133,6 +134,16 @@
             <groupId>com.github.wechatpay-apiv3</groupId>
             <artifactId>wechatpay-java</artifactId>
             <version>${wechatpay.version}</version>
+        </dependency>
+
+        <!-- Actuator + Prometheus 监控（按 ADR 0006 §5） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <!-- Test -->

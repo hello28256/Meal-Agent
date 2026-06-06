@@ -1,11 +1,13 @@
-"""VLM 客户端（按 ADR 0004 §1）: Anthropic AsyncAnthropic + strict tool use。
+"""VLM 客户端（按 ADR 0004 §1）: Anthropic Messages API(官方 + 兼容服务如 MiniMax)。
 
 设计:
 - 图像预处理(短边 ≤ 1092px + JPEG q=80 + base64.standard_b64encode)在进程内完成,
   避免反复走存储。
 - 强制 JSON: tool_choice 指定 emit_decision,工具带 strict=True + Pydantic schema。
 - Prompt caching: system 块 + tool 定义都带 cache_control ephemeral 5m,跨订单复用。
-- max_tokens=512 限制输出。
+  (Anthropic 兼容服务如 MiniMax 也支持 cache_control 字段,直接复用。)
+- 自定义 base_url:通过 ``settings.anthropic_base_url`` 切到兼容服务(如 MiniMax),
+  Anthropic SDK 会自动加 ``/v1/messages`` 后缀。空字符串 = 走 Anthropic 官方。
 - 重试 3 次:网络抖动 / 5xx / 429(指数退避 1/2/4 秒)。
 - 预算预检:发送请求前估算,超红线 #2 立刻 raise,不打 API。
 """
@@ -100,14 +102,23 @@ def encode_image_base64(image_bytes: bytes) -> str:
 
 
 class VLMClient:
-    """VLM 客户端 — 一次实例化对应一个订单,内部维护 OrderBudget。"""
+    """VLM 客户端 — 一次实例化对应一个订单,内部维护 OrderBudget。
+
+    通过 ``settings.anthropic_base_url`` 切换 endpoint:
+    - 空字符串(默认) → Anthropic 官方 https://api.anthropic.com
+    - 非空(如 ``https://api.minimaxi.com/anthropic``) → 走兼容服务,SDK 自动加 /v1/messages
+    """
 
     def __init__(
         self,
         budget: OrderBudget | None = None,
         model: str | None = None,
     ) -> None:
-        self._client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+        client_kwargs: dict[str, Any] = {"api_key": settings.anthropic_api_key}
+        if settings.anthropic_base_url:
+            # 兼容服务走自定义 endpoint;Anthropic SDK 自动在 base_url 末尾拼 /v1/messages
+            client_kwargs["base_url"] = settings.anthropic_base_url
+        self._client = AsyncAnthropic(**client_kwargs)
         self._model = model or settings.vlm_model
         self._budget = budget or OrderBudget()
 

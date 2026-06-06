@@ -191,7 +191,7 @@ onMounted(load)
       <el-table-column prop="createdAt" label="创建时间" width="170" />
       <el-table-column label="操作" width="220" fixed="right">
         <template #default="{ row }">
-          <el-button text type="primary" :icon="Edit" @click="handleChangePlan(row)">
+          <el-button text type="primary" :icon="Edit" @click="handleChangePlan(row as SubscriptionRow)">
             变更
           </el-button>
           <el-button
@@ -199,7 +199,7 @@ onMounted(load)
             text
             type="warning"
             :icon="Money"
-            @click="handleRefund(row)"
+            @click="handleRefund(row as SubscriptionRow)"
           >
             退款
           </el-button>

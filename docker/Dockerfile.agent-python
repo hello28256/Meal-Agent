@@ -10,25 +10,41 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# 系统依赖（uiautomator2 需要 adb 客户端）
+# 系统依赖（uiautomator2 需要 adb 客户端; protoc 用来生成 _pb2.py）
 RUN apt-get update && apt-get install -y --no-install-recommends \
         adb \
         tzdata \
         curl \
+        protobuf-compiler \
     && rm -rf /var/lib/apt/lists/* \
     && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && echo "Asia/Shanghai" > /etc/timezone
 
 # 先装依赖利用缓存
-COPY pyproject.toml ./
+COPY pyproject.toml README.md ./
 RUN pip install --upgrade pip && \
-    pip install -e "."
+    pip install -e ".[dev]"
 
-# 复制源码
+# 生成 Protobuf Python 类(从 additional_contexts 传的 proto 目录生成到 src/meal_agent/proto_gen/)
+# 这样保证 build 时总是最新的 proto,跟 Java 端 TaskPublisher 发的格式严格一致
+# protoc 的输出文件包含 "import xxx_pb2" 语句 — 路径假定在 PYTHONPATH 根, 所以输出到
+# src/meal_agent/proto_gen/ 但文件名以模块路径生成, 需要在 build 后用 sed 修 import
+COPY --from=proto / /tmp/proto
+RUN mkdir -p src/meal_agent/proto_gen && \
+    protoc \
+        --proto_path=/tmp/proto \
+        --python_out=src/meal_agent/proto_gen \
+        /tmp/proto/meal_task.proto /tmp/proto/meal_result.proto && \
+    touch src/meal_agent/proto_gen/__init__.py && \
+    rm -rf /tmp/proto
+
+# 复制源码(会覆盖 _pb2.py 如果 git 里有)
 COPY src ./src
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
   CMD curl -fsS http://localhost:8000/api/v1/health || exit 1
 
+# src/ layout: 把 src 加到 PYTHONPATH 让 uvicorn 找到 meal_agent
+ENV PYTHONPATH=/app/src
 CMD ["uvicorn", "meal_agent.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -38,7 +38,6 @@ from prometheus_client import (
 )
 from prometheus_client.exposition import CONTENT_TYPE_LATEST
 
-
 # ---------------------------------------------------------------------------
 # 单例 Registry
 # ---------------------------------------------------------------------------

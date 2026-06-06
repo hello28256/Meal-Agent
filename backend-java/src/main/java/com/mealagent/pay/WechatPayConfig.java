@@ -1,8 +1,6 @@
 package com.mealagent.pay;
 
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
-import com.wechat.pay.java.core.RSAConfig;
-import com.wechat.pay.java.core.notification.NotificationConfig;
 import com.wechat.pay.java.core.notification.NotificationParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,10 +21,10 @@ import java.util.Base64;
 /**
  * 微信支付 v3 SDK 装配 (按 ADR 0006 §1)。
  * <p>
- * - {@link RSAAutoCertificateConfig} 单例, 由 SDK 自动下载/缓存平台证书
- * - 仅当 {@code wechat.pay.enabled=true} 时才创建真实 Bean;
- *   否则保留 mock 模式 (阶段 3.5.1 行为) 让编译/启动不出错
- * - 私钥读取 + PKCS8 解析包在 try 内, 缺失时打 warn 不抛 (mock 模式)
+ * - {@link RSAAutoCertificateConfig} 单例, SDK 自动下载/缓存平台证书
+ * - 仅当 {@code wechat.pay.enabled=true} 时创建真实 Bean;
+ *   enabled=false (默认) 时不创建 → 业务走 mock 分支
+ * - 私钥从 PEM 读 PKCS8, 失败抛 IllegalStateException 启动时即暴露
  */
 @Slf4j
 @Configuration
@@ -50,18 +48,21 @@ public class WechatPayConfig {
         return new RSAAutoCertificateConfig.Builder()
                 .merchantId(props.getMchId())
                 .merchantSerialNumber(props.getMchSerialNo())
-                .merchantPrivateKey(merchantPrivateKey)
+                .privateKey(merchantPrivateKey)
                 .apiV3Key(props.getApiV3Key())
                 .build();
     }
 
     /**
      * 回调验签 / 解密用 NotificationParser。
-     * 用 {@link NotificationConfig} 包装 RSAAutoCertificateConfig。
+     * 构造签名验证器 + 解密器需要 Map<serial, verifier> / Map<apiV3Key, cipher>,
+     * RSAAutoCertificateConfig 已封装这两个 map, 此处通过 RSAConfig.getVerifier/getCipher 获取。
+     * <p>
+     * 简化做法: 直接用 RSAAutoCertificateConfig 自身 (实现 NotificationConfig)。
      */
     @Bean
     public NotificationParser notificationParser(RSAAutoCertificateConfig rsaConfig) {
-        return new NotificationParser((NotificationConfig) rsaConfig);
+        return new NotificationParser((com.wechat.pay.java.core.notification.NotificationConfig) rsaConfig);
     }
 
     // ---------- helpers ----------
@@ -86,9 +87,6 @@ public class WechatPayConfig {
 
     /**
      * 兜底: 加载平台证书 (退款等场景需要), 仅在 certPath 非空时读, 缺则 null。
-     * <p>
-     * SDK 0.2.x 退款接口接受 RSAAutoCertificateConfig, 不强依赖本 Bean,
-     * 但保留口子以便未来手动管理证书。
      */
     public InputStream loadPlatformCertStream() {
         if (props.getCertPath() == null || props.getCertPath().isBlank()) {

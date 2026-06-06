@@ -89,7 +89,12 @@ services:
     build:
       context: ../backend-java
       dockerfile: ../docker/Dockerfile.backend-java
+      additional_contexts:
+        - proto=../proto
     container_name: meal-agent-backend-java
+    volumes:
+      # 挂本机 .m2 缓存, 加速构建
+      - ~/.m2/repository:/root/.m2/repository:rw
     restart: unless-stopped
     depends_on:
       mysql:
@@ -101,7 +106,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       DB_HOST: ${DB_HOST:-mysql}
-      DB_PORT: ${DB_PORT:-3306}
+      # 容器内访问 MySQL 用 3306 (经典协议)。33060 是主机端口,容器内不存在该端口
+      # (容器内 33060 是 MySQL X Protocol, mysql-connector-j 8.x 会错误识别)
+      DB_PORT: 3306
       DB_NAME: ${DB_NAME:-meal_agent}
       DB_USER: ${DB_USER:-meal_agent}
       DB_PASSWORD: ${DB_PASSWORD:-meal_agent_dev}
@@ -120,8 +127,13 @@ services:
     build:
       context: ../agent-python
       dockerfile: ../docker/Dockerfile.agent-python
+      additional_contexts:
+        - proto=../proto
     container_name: meal-agent-agent-python
     restart: unless-stopped
+    # 容器内访问 host 上的 Android emulator (Mac 17.12+ 支持 host.docker.internal)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -131,11 +143,19 @@ services:
       RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
       RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
       RABBITMQ_USER: ${RABBITMQ_USER:-meal_agent}
+      # 容器内 adb 连 host 上的模拟器 (emulator 默认监听 5554/5555)
+      ADB_SERIAL: ${ADB_SERIAL:-host.docker.internal:5555}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-meal_agent_dev}
       BACKEND_JAVA_BASE_URL: http://backend-java:8080
+      # Redis 配置(给 agent-python 拼 redis_url 用)
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      # VLM — 用 Anthropic SDK,base_url 留空走官方,非空指向兼容服务(如 MiniMax)
+      VLM_MODEL: ${VLM_MODEL:-claude-sonnet-4-6}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      VLM_PROVIDER: anthropic
-      VLM_MODEL: claude-sonnet-4-6
+      # 例: https://api.minimaxi.com/anthropic (SDK 自动加 /v1/messages)
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
       TZ: Asia/Shanghai
     ports:
       - "${AGENT_PORT:-8000}:8000"

@@ -34,4 +34,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE o.status IN :activeStatuses AND o.expireAt < :now")
     List<Order> findExpiringOrders(@Param("activeStatuses") List<String> activeStatuses,
                                    @Param("now") LocalDateTime now);
+
+    /**
+     * 每日失败汇总: 找指定状态集合在时间区间内的订单 (subscription.DailySummaryJob 用)。
+     */
+    List<Order> findByStatusInAndUpdatedAtBetween(List<String> statuses, LocalDateTime start, LocalDateTime end);
 }

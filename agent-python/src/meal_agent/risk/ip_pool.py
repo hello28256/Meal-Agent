@@ -231,7 +231,6 @@ __all__ = [
     "IpLease",
     "IpPool",
     "IpPoolError",
-    "USER_IP_HISTORY_KEY",
     "USER_IP_MAX_IN_WINDOW",
     "USER_IP_WINDOW_SECONDS",
 ]

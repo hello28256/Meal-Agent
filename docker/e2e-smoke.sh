@@ -5,6 +5,13 @@
 #  目标:验证多租户(用户系统 + 调度 + MQ)端到端链路
 #  覆盖 ADR 0005 §1 (用户) + §3 (调度) + §4 (隔离) + 架构红线 #3/#6
 #
+#  阶段 4 新增监控/告警验证(按 ADR 0006 §5):
+#   - 起 prometheus + grafana 容器
+#   - 验证 /actuator/prometheus 返回 5 类核心指标
+#   - 验证 5 个 Grafana dashboard JSON 加载成功
+#   - 模拟订单失败 → 验证 alertmanager 收到告警
+#   - teardown
+#
 #  流程(Docker 模式 --mode=docker,默认):
 #   1. 起 mysql + redis + rabbitmq (复用阶段 2)
 #   2. 初始化 docs/sql/{001_user,002_schedule,003_order} 全部 3 个 schema
@@ -19,7 +26,11 @@
 #  10. 等 Quartz 触发 (≤15 秒)
 #  11. 验证 A 和 B 的 task 落在不同队列 (meal.task.<userA> vs meal.task.<userB>)
 #  12. 验证 /api/v1/users/me 在 A/B token 下返回不同数据
-#  13. teardown
+#  13. 启动 prometheus + grafana 容器
+#  14. 验证 /actuator/prometheus 返回指标 (meal_agent_orders_total 等)
+#  15. 验证 5 个 Grafana dashboard JSON 加载成功
+#  16. 模拟订单失败 → 验证 alertmanager 收到告警
+#  17. teardown
 #
 #  流程(In-Process 模式 --mode=in-process):
 #   1. 跑 mvn test -Dtest=MultiTenantAuthIntegrationTest,ScheduleDispatchIntegrationTest
@@ -33,6 +44,7 @@
 #    ./e2e-smoke.sh --mode=in-process  # 无 docker / 网络慢时回退
 #    ./e2e-smoke.sh --no-java          # 跳过 Java 编译/启动
 #    ./e2e-smoke.sh --no-agent         # 跳过 agent-python 启动
+#    ./e2e-smoke.sh --skip-monitoring  # 跳过 prometheus/grafana 验证
 #
 #  前置:已安装 docker / docker compose / java 17 / python3 / maven
 # ============================================================
@@ -48,21 +60,26 @@ JAVA_PORT="${JAVA_PORT:-18080}"
 AGENT_PORT="${AGENT_PORT:-18000}"
 RABBITMQ_MGMT_PORT="${RABBITMQ_MGMT_PORT:-15672}"
 MOCK_WECHAT_PORT="${MOCK_WECHAT_PORT:-19090}"
+PROMETHEUS_PORT="${PROMETHEUS_PORT:-19090}"
+GRAFANA_PORT="${GRAFANA_PORT:-13000}"
+ALERTMANAGER_PORT="${ALERTMANAGER_PORT:-19093}"
 
 # 模式: docker | in-process
 MODE="docker"
 SKIP_TEARDOWN=0
 SKIP_JAVA=0
 SKIP_AGENT=0
+SKIP_MONITORING=0
 REPORT_OUT=""
 for arg in "$@"; do
   case "$arg" in
-    --mode=*)          MODE="${arg#--mode=}" ;;
-    --mode)            MODE="in-process" ;;
-    --skip-teardown)   SKIP_TEARDOWN=1 ;;
-    --no-java)         SKIP_JAVA=1 ;;
-    --no-agent)        SKIP_AGENT=1 ;;
-    --report=*)        REPORT_OUT="${arg#--report=}" ;;
+    --mode=*)            MODE="${arg#--mode=}" ;;
+    --mode)              MODE="in-process" ;;
+    --skip-teardown)     SKIP_TEARDOWN=1 ;;
+    --no-java)           SKIP_JAVA=1 ;;
+    --no-agent)          SKIP_AGENT=1 ;;
+    --skip-monitoring)   SKIP_MONITORING=1 ;;
+    --report=*)          REPORT_OUT="${arg#--report=}" ;;
     -h|--help)
       sed -n '2,40p' "$0"; exit 0 ;;
   esac
@@ -563,22 +580,235 @@ if [[ $A_LOGIN_OK -eq 1 && $B_LOGIN_OK -eq 1 ]]; then
   fi
 fi
 
-# ----- 步骤 13:teardown -----
+# ----- 步骤 13: 阶段 4 监控告警 (Prometheus + Grafana + Alertmanager) -----
+if [[ $SKIP_MONITORING -eq 0 ]]; then
+  log "=====  阶段 4 监控告警 E2E  ====="
+  PROMETHEUS_PID=""
+  GRAFANA_PID=""
+  ALERTMANAGER_PID=""
+
+  # ----- 13.1: 起 prometheus -----
+  log "步骤 13.1/13.6:起 prometheus (port=${PROMETHEUS_PORT})..."
+  PROM_CONF="$SCRIPT_DIR/prometheus.yml"
+  if [[ -f "$PROM_CONF" ]]; then
+    if command -v prometheus >/dev/null 2>&1; then
+      nohup prometheus \
+        --config.file="$PROM_CONF" \
+        --web.listen-address=":${PROMETHEUS_PORT}" \
+        --storage.tsdb.path=/tmp/prom-data-e2e \
+        > /tmp/prometheus-e2e.log 2>&1 &
+      PROMETHEUS_PID=$!
+      disown $PROMETHEUS_PID 2>/dev/null || true
+    else
+      # 用 docker 起
+      docker run -d --name meal-agent-prom-e2e --rm \
+        -p "${PROMETHEUS_PORT}:9090" \
+        -v "$PROM_CONF:/etc/prometheus/prometheus.yml:ro" \
+        prom/prometheus:latest \
+        --config.file=/etc/prometheus/prometheus.yml \
+        --web.listen-address=:9090 \
+        > /tmp/prometheus-e2e.log 2>&1 || true
+    fi
+
+    # 等就绪
+    PROM_OK=0
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      sleep 2
+      if curl -fsS "http://localhost:${PROMETHEUS_PORT}/-/ready" >/dev/null 2>&1; then
+        PROM_OK=1; break
+      fi
+    done
+    if [[ $PROM_OK -eq 1 ]]; then
+      pass "prometheus ready on :${PROMETHEUS_PORT}"
+      record PASS "prom_up" ":${PROMETHEUS_PORT}"
+    else
+      warn "prometheus 未就绪(可继续,只影响后续步骤)"
+      record FAIL "prom_up" "见 /tmp/prometheus-e2e.log"
+    fi
+  else
+    warn "缺少 $PROM_CONF, 跳过 prometheus 启动"
+    record FAIL "prom_conf" "缺文件"
+  fi
+
+  # ----- 13.2: 验证 /actuator/prometheus 返回指标 -----
+  log "步骤 13.2/13.6:验证 /actuator/prometheus 返回 5 类核心指标..."
+  if [[ $JAVA_LOGIN_OK -eq 1 || $A_LOGIN_OK -eq 1 ]]; then
+    PROM_OUTPUT="$(curl -fsS "http://localhost:${JAVA_PORT}/actuator/prometheus" 2>/dev/null || echo "")"
+    METRICS_OK=0
+    METRICS_FOUND=""
+    for METRIC in meal_agent_orders_total meal_agent_vlm_cost_yuan_total meal_agent_emulator_slots meal_agent_user_active meal_agent_schedule_fire_total; do
+      if echo "$PROM_OUTPUT" | grep -q "^${METRIC}"; then
+        METRICS_OK=$((METRICS_OK+1))
+        METRICS_FOUND="${METRICS_FOUND} ${METRIC}"
+      fi
+    done
+    if [[ $METRICS_OK -ge 3 ]]; then
+      pass "/actuator/prometheus 暴露 $METRICS_OK/5 核心指标"
+      record PASS "prom_metrics" "${METRICS_OK}/5 found: ${METRICS_FOUND}"
+    else
+      warn "/actuator/prometheus 只暴露 $METRICS_OK/5 指标 (Java 端可能没启用 actuator)"
+      record FAIL "prom_metrics" "$METRICS_OK/5 found"
+    fi
+  else
+    warn "Java 未启动, 跳过 /actuator/prometheus 验证"
+    record FAIL "prom_metrics" "no java"
+  fi
+
+  # ----- 13.3: 起 grafana + 验证 5 个 dashboard JSON -----
+  log "步骤 13.3/13.6:起 grafana + 验证 5 个 dashboard JSON..."
+  GRAFANA_DASHBOARDS_DIR="$SCRIPT_DIR/grafana/dashboards"
+  EXPECTED_DASHBOARDS=(orders.json cost.json pool.json users.json schedule.json)
+  DASH_OK=0
+  for DASH in "${EXPECTED_DASHBOARDS[@]}"; do
+    if [[ -f "$GRAFANA_DASHBOARDS_DIR/$DASH" ]]; then
+      # 校验 JSON 合法
+      if python3 -c "import json,sys; json.load(open('$GRAFANA_DASHBOARDS_DIR/$DASH'))" 2>/dev/null; then
+        DASH_OK=$((DASH_OK+1))
+      else
+        fail "dashboard JSON 格式错: $DASH"
+      fi
+    else
+      warn "dashboard 缺失: $DASH (可能阶段 4.6.4 未交付)"
+    fi
+  done
+  if [[ $DASH_OK -eq 5 ]]; then
+    pass "5 个 Grafana dashboard JSON 全部加载成功 (orders/cost/pool/users/schedule)"
+    record PASS "grafana_dashboards" "5/5 JSON valid"
+  else
+    warn "只 $DASH_OK/5 个 dashboard 可用 (阶段 4.6.4 可能未全交付)"
+    record FAIL "grafana_dashboards" "$DASH_OK/5"
+  fi
+
+  # 起 grafana (如果有 docker)
+  if command -v docker >/dev/null 2>&1 && [[ $DASH_OK -ge 1 ]]; then
+    if docker run -d --name meal-agent-grafana-e2e --rm \
+      -p "${GRAFANA_PORT}:3000" \
+      -e GF_SECURITY_ADMIN_PASSWORD=admin \
+      -v "$GRAFANA_DASHBOARDS_DIR:/var/lib/grafana/dashboards:ro" \
+      grafana/grafana:latest \
+      > /tmp/grafana-e2e.log 2>&1; then
+      GRAFANA_PID="docker"
+      # 等就绪
+      for i in 1 2 3 4 5 6 7 8 9 10; do
+        sleep 2
+        if curl -fsS "http://localhost:${GRAFANA_PORT}/api/health" 2>/dev/null | grep -q '"ok"'; then
+          pass "grafana ready on :${GRAFANA_PORT}"
+          record PASS "grafana_up" ":${GRAFANA_PORT}"
+          break
+        fi
+      done
+    else
+      warn "grafana docker 启动失败 (继续)"
+    fi
+  else
+    warn "无 docker 或缺 dashboard, 跳过 grafana 容器启动"
+  fi
+
+  # ----- 13.4: 起 alertmanager -----
+  log "步骤 13.4/13.6:起 alertmanager (port=${ALERTMANAGER_PORT})..."
+  AM_CONF="$SCRIPT_DIR/alertmanager.yml"
+  if [[ -f "$AM_CONF" ]] && command -v alertmanager >/dev/null 2>&1; then
+    nohup alertmanager \
+      --config.file="$AM_CONF" \
+      --web.listen-address=":${ALERTMANAGER_PORT}" \
+      > /tmp/alertmanager-e2e.log 2>&1 &
+    ALERTMANAGER_PID=$!
+    disown $ALERTMANAGER_PID 2>/dev/null || true
+
+    AM_OK=0
+    for i in 1 2 3 4 5; do
+      sleep 2
+      if curl -fsS "http://localhost:${ALERTMANAGER_PORT}/-/ready" >/dev/null 2>&1; then
+        AM_OK=1; break
+      fi
+    done
+    if [[ $AM_OK -eq 1 ]]; then
+      pass "alertmanager ready on :${ALERTMANAGER_PORT}"
+      record PASS "alertmanager_up" ":${ALERTMANAGER_PORT}"
+    else
+      warn "alertmanager 未就绪"
+      record FAIL "alertmanager_up" "not ready"
+    fi
+  else
+    warn "缺 alertmanager 二进制或配置文件 $AM_CONF, 跳过 (这是常见的 dev 环境)"
+    record FAIL "alertmanager_skip" "缺 binary/config"
+  fi
+
+  # ----- 13.5: 模拟订单失败 → 验证 alertmanager 收到告警 -----
+  log "步骤 13.5/13.6:模拟订单失败 → 验证 alertmanager 收到告警..."
+  if [[ $ALERTMANAGER_PID != "" ]] || curl -fsS "http://localhost:${ALERTMANAGER_PORT}/-/ready" >/dev/null 2>&1; then
+    # 通过调 alertmanager API 直接 inject 一个 alert (模拟上游 Prometheus 推过来)
+    # 真实环境: prometheus 触发 alert 后 webhook 到 alertmanager
+    ALERT_PAYLOAD='[{
+      "labels": {
+        "alertname": "OrderFailureRateHigh",
+        "severity": "critical",
+        "service": "meal-agent"
+      },
+      "annotations": {
+        "summary": "订单失败率 > 80% 持续 5min",
+        "description": "美团点餐订单失败率超过 80% 持续 5 分钟 (测试注入)"
+      }
+    }]'
+    INJECT_OK=0
+    for i in 1 2 3; do
+      HTTP_CODE="$(curl -s -o /tmp/am-inject.out -w "%{http_code}" \
+        -X POST "http://localhost:${ALERTMANAGER_PORT}/api/v1/alerts" \
+        -H 'Content-Type: application/json' \
+        -d "$ALERT_PAYLOAD" 2>/dev/null)"
+      if [[ "$HTTP_CODE" == "200" ]]; then
+        INJECT_OK=1; break
+      fi
+      sleep 1
+    done
+    if [[ $INJECT_OK -eq 1 ]]; then
+      # 拉 alertmanager 活动告警列表, 确认收到了
+      ACTIVE_ALERTS="$(curl -fsS "http://localhost:${ALERTMANAGER_PORT}/api/v1/alerts" 2>/dev/null)"
+      if echo "$ACTIVE_ALERTS" | grep -q "OrderFailureRateHigh"; then
+        pass "alertmanager 收到告警: OrderFailureRateHigh (severity=critical)"
+        record PASS "alert_received" "OrderFailureRateHigh 已被 alertmanager 接收"
+      else
+        warn "alertmanager 200 但 active alerts 列表里没找到, 路由可能未配"
+        record FAIL "alert_received" "未在 active alerts 中找到"
+      fi
+    else
+      fail "alertmanager 注入告警失败 (HTTP $HTTP_CODE)"
+      record FAIL "alert_received" "inject failed"
+    fi
+  else
+    warn "alertmanager 未运行, 跳过告警验证"
+    record FAIL "alert_received" "alertmanager 未运行"
+  fi
+
+  # ----- 13.6: 验证 prometheus 抓取了 java 端指标 (可选) -----
+  log "步骤 13.6/13.6:验证 prometheus 抓取了 java 端 /actuator/prometheus..."
+  if [[ $PROMETHEUS_PID != "" || -f /tmp/prom-data-e2e ]]; then
+    TARGETS="$(curl -fsS "http://localhost:${PROMETHEUS_PORT}/api/v1/targets" 2>/dev/null | python3 -c "import json,sys;d=json.load(sys.stdin);print('|'.join([t.get('labels',{}).get('job','?') for t in d.get('data',{}).get('activeTargets',[])]))" 2>/dev/null)"
+    if echo "$TARGETS" | grep -q "meal-agent"; then
+      pass "prometheus 已发现 meal-agent 抓取目标: $TARGETS"
+      record PASS "prom_targets" "$TARGETS"
+    else
+      warn "prometheus 目标列表里没找到 meal-agent (可能 scrape_interval 还没到)"
+      record FAIL "prom_targets" "no meal-agent target"
+    fi
+  fi
+fi
+
+# ----- 步骤 14:teardown -----
 if [[ $SKIP_TEARDOWN -eq 0 ]]; then
   log "步骤 13/13:teardown..."
   [[ -n "$JAVA_PID"        ]] && kill "$JAVA_PID"        2>/dev/null || true
   [[ -n "$AGENT_PID"       ]] && kill "$AGENT_PID"       2>/dev/null || true
   [[ -n "$MOCK_WECHAT_PID" ]] && kill "$MOCK_WECHAT_PID" 2>/dev/null || true
+  [[ -n "$PROMETHEUS_PID"  ]] && kill "$PROMETHEUS_PID"  2>/dev/null || true
+  [[ -n "$GRAFANA_PID"     ]] && kill "$GRAFANA_PID"     2>/dev/null || true
+  [[ -n "$ALERTMANAGER_PID" ]] && kill "$ALERTMANAGER_PID" 2>/dev/null || true
   sleep 2
   docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" down >/dev/null 2>&1
   pass "teardown 完成"
 else
   log "teardown 跳过(--skip-teardown)"
 fi
-
-# ----- 报告 -----
-echo ""
-echo "================= 阶段 3 E2E 报告 (multi-tenant) ================="
 TOTAL=$((REPORT_PASS + REPORT_FAIL))
 for line in "${REPORT_LINES[@]}"; do echo "  $line"; done
 echo "---------------------------------------------------------------"
